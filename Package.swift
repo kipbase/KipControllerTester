@@ -13,7 +13,10 @@ let package = Package(
     targets: [
         .target(
             name: "KipControllerTesterCore",
-            path: "Sources/KipControllerTesterCore"
+            path: "Sources/KipControllerTesterCore",
+            linkerSettings: [
+                .linkedFramework("IOKit")
+            ]
         ),
         .target(
             name: "KipControllerTesterUI",

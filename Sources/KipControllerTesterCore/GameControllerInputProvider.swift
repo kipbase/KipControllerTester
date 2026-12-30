@@ -283,8 +283,7 @@ public final class GameControllerInputProvider: ControllerInputProvider {
             vendorName: controller.vendorName,
             brand: brand,
             model: model,
-            // GameController exposes no transport field; keep unknown until a reliable source is added.
-            transport: .unknown,
+            transport: HIDTransportLookup.transport(for: controller, brand: brand),
             battery: battery(for: controller),
             capabilities: capabilities
         )
