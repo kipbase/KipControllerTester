@@ -41,7 +41,9 @@ public struct KipControllerTesterBrowserView: View {
                     .font(.system(size: 18, weight: .semibold))
                     .foregroundStyle(KipTheme.textPrimary)
             }
-            Spacer()
+            Spacer(minLength: 16)
+            HighlightColorPicker()
+                .padding(.trailing, 22)
             HStack(spacing: 9) {
                 RoundedRectangle(cornerRadius: 7, style: .continuous)
                     .fill(KipTheme.controlFill)
@@ -82,6 +84,47 @@ public struct KipControllerTesterBrowserView: View {
             Spacer(minLength: 12)
             StatusCapsule(device: model.selectedDevice)
         }
+    }
+}
+
+/// Row of selectable highlight-color dots in the top bar.
+struct HighlightColorPicker: View {
+    private let palette = HighlightPalette.shared
+
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach(HighlightColor.allCases) { option in
+                let isSelected = palette.selection == option
+                Button {
+                    palette.selection = option
+                } label: {
+                    Circle()
+                        .fill(option.color)
+                        .frame(width: 13, height: 13)
+                        .overlay(
+                            Circle().strokeBorder(Color.black.opacity(0.28), lineWidth: 0.5)
+                        )
+                        .frame(width: 24, height: 24)
+                        .overlay {
+                            if isSelected {
+                                Circle()
+                                    .strokeBorder(Color.white.opacity(0.92), lineWidth: 1.5)
+                                    .padding(1)
+                                    .shadow(color: option.color.opacity(0.9), radius: 5)
+                            }
+                        }
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .help(option.title)
+                .accessibilityLabel(option.title)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+            }
+        }
+        .padding(.horizontal, 9)
+        .padding(.vertical, 4)
+        .background(Capsule().fill(KipTheme.cardFill))
+        .overlay(Capsule().strokeBorder(KipTheme.cardStroke, lineWidth: 1))
     }
 }
 

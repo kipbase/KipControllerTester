@@ -128,7 +128,8 @@ struct ArtworkCard: View {
 
                 ControllerArtView(
                     pressedButtons: snapshot.buttons,
-                    art: ControllerArt.Kind.artwork(for: device.model)
+                    art: ControllerArt.Kind.artwork(for: device.model),
+                    highlight: HighlightPalette.shared.color
                 )
                     .frame(maxWidth: 540, maxHeight: 430)
                     .padding(.horizontal, 24)
@@ -169,6 +170,7 @@ struct ArtworkCard: View {
 struct ControllerArtView: View {
     let pressedButtons: Set<ControllerButton>
     var art: ControllerArt.Kind = .xboxSeriesX
+    let highlight: Color
 
     var body: some View {
         GeometryReader { proxy in
@@ -183,10 +185,16 @@ struct ControllerArtView: View {
                 }
                 ForEach(art.hotspots) { spot in
                     if pressedButtons.contains(spot.button) {
-                        HotspotShape(spot: spot, size: size)
-                            .stroke(KipTheme.pressedHighlight.opacity(0.78), lineWidth: 2)
-                            .shadow(color: KipTheme.pressedHighlight.opacity(0.50), radius: 8)
-                            .shadow(color: KipTheme.pressedHighlight.opacity(0.25), radius: 2)
+                        ZStack {
+                            // Soft outer bloom for a brighter halo on both light and dark shells.
+                            HotspotShape(spot: spot, size: size)
+                                .stroke(highlight.opacity(0.62), lineWidth: 5)
+                                .blur(radius: 7)
+                            HotspotShape(spot: spot, size: size)
+                                .stroke(highlight.opacity(0.95), lineWidth: 2.2)
+                                .shadow(color: highlight.opacity(0.90), radius: 14)
+                                .shadow(color: highlight.opacity(0.55), radius: 4)
+                        }
                     }
                 }
             }

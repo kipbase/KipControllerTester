@@ -74,6 +74,7 @@ public struct HotspotCalibrationView: View {
 
     private static let currentRevision = 3
 
+    private let palette = HighlightPalette.shared
     @State private var art: ArtChoice = .dualSense
     @State private var dualSpots: [ButtonHotspot] = ControllerArt.dualSenseHotspots
     @State private var xboxSpots: [ButtonHotspot] = ControllerArt.xsxHotspots
@@ -175,10 +176,10 @@ public struct HotspotCalibrationView: View {
                     let shape = HotspotShape(spot: spot, size: artSize)
                     let isSelected = selected == spot.button
                     shape
-                        .fill(isSelected ? KipTheme.pressedHighlight.opacity(0.10) : Color.clear)
+                        .fill(isSelected ? palette.color.opacity(0.10) : Color.clear)
                         .overlay {
                             shape.stroke(
-                                isSelected ? KipTheme.pressedHighlight : Color.white.opacity(0.55),
+                                isSelected ? palette.color : Color.white.opacity(0.55),
                                 lineWidth: isSelected ? 2 : 1
                             )
                         }
@@ -190,7 +191,7 @@ public struct HotspotCalibrationView: View {
                         .gesture(moveGesture(for: spot, artSize: artSize))
                     if isSelected && showsResizeHandle(spot) {
                         Circle()
-                            .fill(KipTheme.pressedHighlight)
+                            .fill(palette.color)
                             .overlay(Circle().stroke(Color.black.opacity(0.55), lineWidth: 1))
                             .frame(width: 11, height: 11)
                             .position(handlePoint(for: spot, artSize: artSize))
@@ -272,7 +273,7 @@ public struct HotspotCalibrationView: View {
                     save()
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(KipTheme.pressedHighlight.opacity(0.85))
+                .tint(palette.color.opacity(0.85))
             }
         }
         .padding(16)
@@ -296,7 +297,7 @@ public struct HotspotCalibrationView: View {
                 if isSelected {
                     Image(systemName: "scope")
                         .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(KipTheme.pressedHighlight)
+                        .foregroundStyle(palette.color)
                 }
             }
             .padding(.horizontal, 10)
