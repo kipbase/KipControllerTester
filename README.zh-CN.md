@@ -2,30 +2,86 @@
 
 [English](README.md) | 简体中文
 
-一个独立的 macOS 手柄测试工具，同时也是可复用的 Swift Package，支持 XBOX、PlayStation、Switch
-三类手柄，并可作为内置测试窗口嵌入 KipDeck。
+<img src="Resources/Assets.xcassets/AppIcon.appiconset/icon_256.png" width="128" alt="KipControllerTester 图标">
 
-> 早期阶段：项目结构、Core 数据模型与最小的独立 App 壳已就绪；XBOX 手柄的测试范围已经调研完成
-> （见 `docs/xbox-controller-test-scope.md`），接下来实现真正的测试界面。
+一个原生 macOS 手柄测试工具，支持 Xbox、PlayStation、Nintendo Switch 三类手柄。除独立 App 外，
+还以可复用的 Swift Package（`KipControllerTesterCore` + `KipControllerTesterUI`）形式提供，
+可作为内置手柄测试窗口嵌入 KipDeck。
 
-## 结构
+> KipControllerTester 是非官方工具，与 Microsoft、Sony、Nintendo 无关。它通过 Apple 的
+> GameController 框架读取手柄输入，只能展示 macOS 为各手柄暴露的能力；缺失的能力会自动降级，不会显示错误。
 
-- `KipControllerTesterCore` — 手柄输入模型、轮询率统计与 `ControllerInputProvider` 抽象，不依赖 SwiftUI。
-- `KipControllerTesterUI` — 已定稿的沉稳版深色 Liquid Glass 测试界面（目前含 `Theme.swift` 与占位根视图）。
-- `App/` + `project.yml` — 独立的 macOS App 薄壳（XcodeGen）。
-- KipDeck 嵌入 — 通过 `ControllerInputProvider` 复用 KipDeck 既有的 `ControllerHub` / `GamepadStateReading`，避免两边同时接管 `GCController.valueChangedHandler`。
+![KipControllerTester 主界面](docs/images/screenshot-main.png)
 
-## 构建与测试
+## 功能
+
+- **已连接手柄**：列出当前通过蓝牙或 USB 连接的手柄，显示型号图、连接方式和电量；没有设备时显示空状态提示。
+- **按键测试**：手柄正视图实时高亮按下的按键，提供 5 种高亮配色。
+- **摇杆**：显示左右摇杆原始位置（-1.00 ~ +1.00）和按下状态。
+- **扳机**：Xbox LT / RT 与 PlayStation L2 / R2 显示模拟行程，Switch 显示 ZL / ZR 数字按下状态；DualSense 支持 L2 / R2 自适应扳机阻力效果。
+- **震动测试**：只提供手柄实际暴露的震动位置（整体、左 / 右握柄马达、左 / 右扳机马达）。
+- **PlayStation 扩展**：DualSense 触摸板、体感（陀螺仪与加速度计）以及灯条颜色。
+- **诊断信息**：底部状态栏显示轮询率、已按按键数和电量。
+- **界面**：沉稳的 Liquid Glass 风格，支持明亮 / 暗黑 / 跟随系统外观与简体中文 / English，并提供设置和关于窗口。
+
+## 系统要求
+
+- macOS 26 及以上
+- Apple Silicon（arm64）
+
+> 构建需要 Xcode 27（Swift 6）和 [XcodeGen](https://github.com/yonaskolb/XcodeGen)。
+
+## 从源码构建
 
 ```bash
-swift test                              # Core 单元测试
-./scripts/build.sh                      # Release 构建 + 签名 → dist/KipControllerTester.app
-swift scripts/probe-controller.swift    # 连上手柄后打印 GameController 原始字段
+git clone https://github.com/kipbase/KipControllerTester.git
+cd KipControllerTester
+brew install xcodegen
+swift test                       # Core 单元测试
+./scripts/build.sh               # Release 构建 + 签名 → dist/KipControllerTester.app
+open dist/KipControllerTester.app
 ```
+
+`scripts/build.sh` 会用 `xcodegen generate` 重新生成 Xcode 工程，构建 Release 配置，把 App 拷贝到
+`dist/KipControllerTester.app`，并在本机存在签名证书时自动签名（否则退回 ad-hoc 签名）。
+
+## 使用说明
+
+通过蓝牙或 USB 连接手柄后，它会自动出现在设备列表中；选中即可开始测试。各测试卡片只会提供当前手柄
+实际报告的能力，Xbox、DualSense、Switch Pro 手柄各自显示对应的测试项。
+
+需要查看 macOS 为已连接手柄暴露的原始字段时，可以运行：
+
+```bash
+swift scripts/probe-controller.swift
+```
+
+### 无手柄预览
+
+```bash
+open -n dist/KipControllerTester.app --env KIPCONTROLLERTESTER_MOCK_UI=1
+```
+
+`KIPCONTROLLERTESTER_MOCK_UI` 支持 `1`（Xbox）、`dualsense`、`switch`、`both`（Xbox + DualSense）、
+`triple`（三款全部），以及 `-all` / `-animated` 后缀（按下全部按键，便于截图或演示）。
+`KIPCONTROLLERTESTER_OPEN_SETTINGS=1`、`KIPCONTROLLERTESTER_OPEN_ABOUT=1` 可在启动时直接打开设置 / 关于窗口。
+
+## 项目结构
+
+- `KipControllerTesterCore` — 手柄输入模型、GameController 与 Mock 输入提供者、轮询率统计，以及 `ControllerInputProvider` 抽象，不依赖 SwiftUI。
+- `KipControllerTesterUI` — Liquid Glass 测试界面（独立浏览视图与可嵌入的单设备测试面板）、`Theme.swift` 中的主题色，以及通过 `Bundle.module` 加载的手柄图片与应用图标。
+- `App/` + `project.yml` — 独立的 macOS App 薄壳（XcodeGen），Bundle ID `com.kipbase.KipControllerTester`。
+- `Resources/Assets.xcassets` — 独立 App 使用的 App 图标集。
+
+### 嵌入 KipDeck
+
+- 把 KipDeck 的 `ControllerHub` / `GamepadStateReading` 适配为 `ControllerInputProvider` 并传给公开视图，保证只有一方接管 `GCController.valueChangedHandler`。
+- `KipControllerTesterPanelView(provider:deviceID:)` 渲染单个设备的测试面板（不含浏览外壳），是 KipDeck 测试窗口的推荐入口；独立 App 使用 `KipControllerTesterBrowserView(provider:)`。
 
 ## 文档
 
-- `docs/xbox-controller-test-scope.md` — XBOX 手柄可测试范围（震动 / 扳机震动 / 型号识别）与第一期范围。
+- `docs/xbox-controller-test-scope.md` — Xbox 手柄可测试范围（震动 / 扳机震动 / 型号识别）与第一期范围。
+- `docs/roadmap-v1.md` — 第一版开发流程与进度。
 - `docs/design/ui-mockup-calm.png` — 已认可的沉稳版深色界面设计稿。
 
 ## 许可证

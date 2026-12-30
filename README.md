@@ -2,36 +2,109 @@
 
 English | [简体中文](README.zh-CN.md)
 
-A standalone macOS controller test tool and reusable Swift Package for XBOX, PlayStation, and
-Switch controllers. It is also designed to be embedded into KipDeck as a built-in controller
-test window.
+<img src="Resources/Assets.xcassets/AppIcon.appiconset/icon_256.png" width="128" alt="KipControllerTester icon">
 
-> Early stage: the project structure, core data model, and a minimal app shell are in place.
-> The XBOX test scope has been researched (`docs/xbox-controller-test-scope.md`); the real test
-> UI is next.
+A native macOS controller test tool for Xbox, PlayStation, and Nintendo Switch controllers.
+Besides the standalone app, it ships as a reusable Swift Package (`KipControllerTesterCore` +
+`KipControllerTesterUI`) that KipDeck embeds as its built-in controller test window.
+
+> KipControllerTester is an unofficial tool and is not affiliated with Microsoft, Sony, or
+> Nintendo. It reads controller input through Apple's GameController framework, so it shows
+> whatever macOS exposes for each controller and degrades gracefully when a capability is
+> missing.
+
+![KipControllerTester main window](docs/images/screenshot-main.png)
+
+## Features
+
+- **Connected controllers**: lists controllers attached over Bluetooth or USB, with model
+  artwork, connection transport, and battery level; shows a clear empty state when none are
+  connected.
+- **Button test**: controller artwork with live pressed-state highlights for every button, with
+  five selectable highlight colors.
+- **Sticks**: raw left / right stick positions (-1.00 to +1.00) and press state.
+- **Triggers**: analog travel for Xbox LT / RT and PlayStation L2 / R2, digital ZL / ZR for
+  Switch, and DualSense adaptive-trigger resistance effects on L2 / R2.
+- **Rumble test**: triggers only the haptic localities the controller actually reports (whole
+  controller, left / right handle, left / right trigger).
+- **PlayStation extras**: DualSense touchpad, motion sensors (gyroscope and accelerometer), and
+  lightbar color.
+- **Diagnostics**: polling rate, pressed-button count, and battery level in the bottom status
+  bar.
+- **Interface**: restrained Liquid Glass design with light / dark / system appearance and
+  Simplified Chinese / English, plus Settings and About windows.
+
+## Requirements
+
+- macOS 26 or later
+- Apple Silicon (arm64)
+
+> Building requires Xcode 27 (Swift 6) and
+> [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+
+## Build from Source
+
+```bash
+git clone https://github.com/kipbase/KipControllerTester.git
+cd KipControllerTester
+brew install xcodegen
+swift test                       # Core unit tests
+./scripts/build.sh               # Release build + sign → dist/KipControllerTester.app
+open dist/KipControllerTester.app
+```
+
+`scripts/build.sh` regenerates the Xcode project with `xcodegen generate`, builds the Release
+configuration, copies the app to `dist/KipControllerTester.app`, and signs it with a local
+signing identity when available (ad-hoc otherwise).
+
+## Usage
+
+Connect a controller over Bluetooth or USB and it appears in the list automatically; select
+it to start testing. Every card only offers what the connected controller reports, so Xbox,
+DualSense, and Switch Pro controllers each get the relevant set of tests.
+
+To inspect the raw fields macOS exposes for a connected pad, run:
+
+```bash
+swift scripts/probe-controller.swift
+```
+
+### Preview without hardware
+
+```bash
+open -n dist/KipControllerTester.app --env KIPCONTROLLERTESTER_MOCK_UI=1
+```
+
+`KIPCONTROLLERTESTER_MOCK_UI` accepts `1` (Xbox), `dualsense`, `switch`, `both`
+(Xbox + DualSense), `triple` (all three), and `-all` / `-animated` suffixes that press every
+button for screenshots or demo runs. `KIPCONTROLLERTESTER_OPEN_SETTINGS=1` and
+`KIPCONTROLLERTESTER_OPEN_ABOUT=1` open the Settings / About windows on launch.
 
 ## Structure
 
-- `KipControllerTesterCore` — controller input model, polling-rate diagnostics, and the
-  `ControllerInputProvider` abstraction. No SwiftUI dependency.
-- `KipControllerTesterUI` — the locked calm dark Liquid Glass test interface (`Theme.swift` +
-  placeholder root view for now).
-- `App/` + `project.yml` — thin standalone macOS app shell (XcodeGen).
-- KipDeck embedding — reuses KipDeck's `ControllerHub` / `GamepadStateReading` through
-  `ControllerInputProvider`, so only one owner taps `GCController.valueChangedHandler`.
+- `KipControllerTesterCore` — controller input model, GameController and mock input providers,
+  polling-rate tracker, and the `ControllerInputProvider` abstraction. No SwiftUI dependency.
+- `KipControllerTesterUI` — the Liquid Glass test interface (browser view and embeddable
+  single-device panel), theme colors in `Theme.swift`, and bundled controller artwork /
+  app icon loaded from `Bundle.module`.
+- `App/` + `project.yml` — thin standalone macOS app shell (XcodeGen), bundle ID
+  `com.kipbase.KipControllerTester`.
+- `Resources/Assets.xcassets` — app icon set used by the standalone app.
 
-## Build & Test
+### Embedding in KipDeck
 
-```bash
-swift test                              # Core unit tests
-./scripts/build.sh                      # Release build + sign → dist/KipControllerTester.app
-swift scripts/probe-controller.swift    # Print raw GameController fields for a connected pad
-```
+- Adapt KipDeck's `ControllerHub` / `GamepadStateReading` to `ControllerInputProvider` and pass
+  that provider to the public views, so only one owner taps
+  `GCController.valueChangedHandler`.
+- `KipControllerTesterPanelView(provider:deviceID:)` renders the test panel for one device
+  (no browser chrome) and is the intended entry point for KipDeck's test window; the
+  standalone app uses `KipControllerTesterBrowserView(provider:)`.
 
 ## Docs
 
-- `docs/xbox-controller-test-scope.md` — what can be tested on XBOX pads (rumble/haptics,
+- `docs/xbox-controller-test-scope.md` — what can be tested on Xbox pads (rumble / haptics,
   trigger vibration, model detection) and the phase-1 scope.
+- `docs/roadmap-v1.md` — first-version plan and progress.
 - `docs/design/ui-mockup-calm.png` — approved calm dark UI design reference.
 
 ## License

@@ -22,10 +22,6 @@ xcuserdata/
 .build/
 .swiftpm/
 
-# Upstream Starfold checkout kept locally for reference.
-# The packages KipDeck actually builds against are vendored in Vendor/StarfoldPackages/.
-/Vendor/Starfold/
-
 # Local environment files
 .env
 .env.*

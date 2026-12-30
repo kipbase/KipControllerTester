@@ -6,21 +6,22 @@
 
 - KipDeck 的内置手柄测试工具，做成可复用的 Swift Package + 独立 macOS App。
 - 本仓库是**独立的 git 仓库**（`kipbase/KipControllerTester`），不与 KipDeck 同仓库、不要把源码放进 `/Users/kipbase/KipDeck`；嵌入 KipDeck 时由 KipDeck 以 Swift Package 依赖引用本仓库。
-- Bundle ID：`com.kipbase.KipControllerTester`；显示名 `KipControllerTester`；macOS 26+ / arm64 / Swift 6；UI 为深色 Liquid Glass 设计（已锁定，不用调整）。
-- 支持 XBOX、PlayStation、Switch 三类手柄；第二阶段扩展 Elite P1–P4、Share、DualSense Edge 背键。
+- Bundle ID：`com.kipbase.KipControllerTester`；显示名 `KipControllerTester`；macOS 26+ / arm64 / Swift 6；UI 为沉稳的 Liquid Glass 风格（支持明亮 / 暗黑 / 跟随系统，已定稿，不用整体调整）。
+- 支持 Xbox、PlayStation（DualSense）、Switch Pro 三类手柄；已通过能力探测优雅降级，未知手柄走通用兜底。
 
 ## 目录结构
 
 - `Package.swift`：Swift Package，产品 `KipControllerTesterCore`、`KipControllerTesterUI`（模块名带完整前缀，避免嵌入 KipDeck 时 `Core`/`UI` 这种通用模块名冲突）。
-  - `Sources/KipControllerTesterCore/`：GameController 输入采集、采样、诊断模型；不依赖 SwiftUI。已先落数据模型与 `ControllerInputProvider` 协议。
-  - `Sources/KipControllerTesterUI/`：刚定稿的沉稳版深色 Liquid Glass SwiftUI 测试界面，只依赖 Core 抽象出的输入提供者（当前是占位根视图 + `Theme.swift`）。
+  - `Sources/KipControllerTesterCore/`：GameController 输入采集、采样、诊断模型；不依赖 SwiftUI。
+  - `Sources/KipControllerTesterUI/`：Liquid Glass SwiftUI 测试界面（独立浏览视图、可嵌入单设备面板、设置 / 关于窗口），只依赖 Core 抽象出的输入提供者。
 - `App/Sources/`：独立 macOS App 薄壳入口（`KipControllerTesterApp.swift`）。
 - `project.yml`：XcodeGen 工程定义（目标 `KipControllerTester`，Bundle ID `com.kipbase.KipControllerTester`，菜单栏 App 以外无其他 target）。
-- `Resources/Assets.xcassets`、`scripts/build.sh`（输出 `dist/KipControllerTester.app`，不压缩 zip）、`scripts/probe-controller.swift`（实机探针，打印 GameController 原始字段）。
+- `Resources/Assets.xcassets`（独立 App 的 AppIcon 图标集）、`Sources/KipControllerTesterUI/Resources/`（手柄图片与关于窗口用 `app-icon.png`，通过 `Bundle.module` 加载）、`scripts/build.sh`（输出 `dist/KipControllerTester.app`，不压缩 zip）、`scripts/probe-controller.swift`（实机探针，打印 GameController 原始字段）。
 - `docs/design/ui-mockup-calm.png`：新版「大气沉稳」设计基准（用户已认可，旧的高饱和霓虹设计稿作废）。
+- `docs/images/screenshot-main.png`：README 使用的主界面截图（无手柄 mock 模式）。
 - `docs/xbox-controller-test-scope.md`：XBOX 第一期可测试范围 / 震动能力 / 型号识别调研结论。
-- `docs/roadmap-v1.md`：第一版（仅 XSX 手柄）开发流程与当前进度。
-- `~/Downloads/xsx.jpg`：用户提供的 Xbox Series X|S 手柄正面图（1350×759 白底 JPG，待抠成透明 PNG 放进 UI 资源）。
+- `docs/roadmap-v1.md`：第一版开发流程与当前进度。
+- `CHANGELOG.md`：版本更新记录（Keep a Changelog 格式），发版前补当前版本条目。
 
 ## 常用命令
 
@@ -55,10 +56,9 @@ swift scripts/probe-controller.swift   # 连上手柄后打印 vendorName / supp
 
 ## UI 规范
 
-- 以 `docs/design/ui-mockup-calm.png` 为准：深石墨灰低饱和背景、克制的深色毛玻璃卡片 + 极细描边、选中态用柔和中性高亮，不要高饱和极光、霓虹外发光、荧光边框或发光手柄主图（用户明确否定过「炫酷过头」）。
-- 布局沿用：三平台标签页（XBOX / PlayStation / Switch，当前只做 XBOX 能力）+ 手柄正视图 + 摇杆/扳机/震动测试卡片 + 底部轮询率/按键/电量。
-- 颜色集中在 `Sources/KipControllerTesterUI/Theme.swift`，不要在视图里写死颜色。
-- 优先原生 SwiftUI 控件；README 中英文同步维护。
+- 以 `docs/design/ui-mockup-calm.png` 为准：深石墨灰低饱和背景、克制的毛玻璃卡片 + 极细描边、选中态用柔和中性高亮，不要高饱和极光、霓虹外发光、荧光边框或发光手柄主图（用户明确否定过「炫酷过头」）。明亮 / 暗黑模式都要适配。
+- 布局沿用：已连接设备卡片列表（不是平台固定页签）+ 手柄正视图 + 摇杆/扳机/震动测试卡片 + 底部轮询率/按键/电量。
+- 颜色集中在 `Sources/KipControllerTesterUI/Theme.swift`，不要在视图里写死颜色；优先原生 SwiftUI 控件（Liquid Glass `.glassEffect` / `.glass` 按钮），不要给原生控件硬设固定宽度导致右侧对不齐；README 中英文同步维护。
 
 ## XBOX 范围提醒
 
@@ -67,8 +67,8 @@ swift scripts/probe-controller.swift   # 连上手柄后打印 vendorName / supp
 
 ## 协作偏好
 
-- 每完成一个相关功能模块就自动整理并 `git commit`，同时 `git push` 到 GitHub `kipbase/KipControllerTester`，不要积攒大量未提交改动。
-- 发版/打标签流程复用 KipDeck 习惯：先询问 major / minor / patch 版本再打 tag。
+- 每完成一个相关功能模块就自动整理并 `git commit` 到本地，不要自动 `git push`（用户反馈 git 操作慢；等用户明确要求推送或发版时再 push），不要积攒大量未提交改动。
+- 发版/打标签流程复用 KipDeck 习惯：先询问 major / minor / patch 版本再打 `vX.Y.Z` tag；版本号在 `project.yml` 的 `MARKETING_VERSION`，并同步 `CHANGELOG.md` 与 `AboutView.swift` 里的 `fallbackVersion`。
 - 修改后简述改了什么即可，默认不贴代码 diff，除非用户要求。
 - 涉及删除、清理系统或用户文件的操作，先列出清单让用户确认。
 - 许可证：AGPL-3.0（与 KipDeck 一致）。
