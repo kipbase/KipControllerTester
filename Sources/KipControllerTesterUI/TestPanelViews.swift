@@ -207,15 +207,30 @@ struct HotspotShape: Shape {
                 y: y * size.height - diameter / 2
             )
             return Path(ellipseIn: CGRect(origin: origin, size: CGSize(width: diameter, height: diameter)))
-        case let .roundedRect(x, y, w, h, corner):
+        case let .roundedRect(x, y, w, h, corner, rotation):
             let width = w * size.width
             let height = h * size.height
-            let origin = CGPoint(
-                x: x * size.width - width / 2,
-                y: y * size.height - height / 2
+            var path = Path(
+                roundedRect: CGRect(x: -width / 2, y: -height / 2, width: width, height: height),
+                cornerRadius: min(width, height) * min(max(corner, 0), 0.5)
             )
-            let rect = CGRect(origin: origin, size: CGSize(width: width, height: height))
-            return Path(roundedRect: rect, cornerRadius: min(width, height) * min(max(corner, 0), 0.5))
+            if rotation != 0 {
+                let radians = rotation * .pi / 180
+                let transform = CGAffineTransform(rotationAngle: radians)
+                    .concatenating(CGAffineTransform(translationX: x * size.width, y: y * size.height))
+                path = path.applying(transform)
+                return path
+            }
+            return path.applying(CGAffineTransform(translationX: x * size.width, y: y * size.height))
+        case let .polygon(points):
+            var path = Path()
+            guard let first = points.first else { return path }
+            path.move(to: CGPoint(x: first.x * size.width, y: first.y * size.height))
+            for point in points.dropFirst() {
+                path.addLine(to: CGPoint(x: point.x * size.width, y: point.y * size.height))
+            }
+            path.closeSubpath()
+            return path
         }
     }
 }
