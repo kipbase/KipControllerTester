@@ -55,8 +55,8 @@ struct AboutView: View {
                 .padding(.top, 3)
 
             Text(L10n.t(
-                "KipDeck 内置的手柄测试工具，支持 XBOX、PlayStation 与 Switch 手柄的按键、摇杆、扳机、震动和轮询率测试，也可以单独运行。",
-                "The controller tester built for KipDeck. Test buttons, sticks, triggers, rumble, and polling rate on Xbox, PlayStation, and Switch controllers — it also runs as a standalone app."
+                "手柄测试工具，支持 XBOX、PlayStation 与 Switch 手柄的按键、摇杆、扳机、震动和轮询率测试。",
+                "A controller tester for Xbox, PlayStation, and Switch controllers: buttons, sticks, triggers, rumble, and polling rate."
             ))
                 .font(.system(size: 12.5))
                 .foregroundStyle(KipTheme.textSecondary)
@@ -159,7 +159,7 @@ public final class AboutWindowController {
         if window == nil {
             let hosting = NSHostingView(rootView: AboutView())
             let panel = NSWindow(
-                contentRect: NSRect(x: 0, y: 0, width: 390, height: 448),
+                contentRect: NSRect(x: 0, y: 0, width: 390, height: 412),
                 styleMask: [.titled, .closable, .fullSizeContentView],
                 backing: .buffered,
                 defer: false
