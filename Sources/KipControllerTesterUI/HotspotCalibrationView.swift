@@ -653,6 +653,7 @@ public struct HotspotCalibrationView: View {
     }
 
     private func resetCurrentArt() {
+        endEditing()
         switch art {
         case .dualSense:
             dualSpots = ControllerArt.dualSenseHotspots
@@ -661,6 +662,7 @@ public struct HotspotCalibrationView: View {
         case .switchPro:
             switchSpots = ControllerArt.switchProHotspots
         }
+        syncSizeFields()
         statusMessage = "已恢复当前手柄的默认坐标"
     }
 
@@ -711,6 +713,7 @@ public struct HotspotCalibrationView: View {
     }
 
     private func save() {
+        endEditing()
         let export = CalibrationExport(
             dualSense: dualSpots.map(Self.dto(for:)),
             xboxSeriesX: xboxSpots.map(Self.dto(for:)),
