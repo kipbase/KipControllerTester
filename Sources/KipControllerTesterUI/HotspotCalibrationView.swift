@@ -1,0 +1,443 @@
+import AppKit
+import SwiftUI
+import KipControllerTesterCore
+
+/// Developer calibration editor for controller artwork hotspots.
+/// Launch by setting `KIPCONTROLLERTESTER_CALIBRATE=1`; drag boxes to line up with the
+/// artwork, then save. The exported JSON is applied back into `ControllerArt` by hand.
+public struct HotspotCalibrationView: View {
+    private enum ArtChoice: String, CaseIterable, Identifiable {
+        case dualSense
+        case xbox
+
+        var id: String { rawValue }
+
+        var title: String {
+            switch self {
+            case .dualSense: "DualSense"
+            case .xbox: "Xbox"
+            }
+        }
+
+        var kind: ControllerArt.Kind {
+            switch self {
+            case .dualSense: .dualSense
+            case .xbox: .xboxSeriesX
+            }
+        }
+
+        var brand: ControllerBrand {
+            switch self {
+            case .dualSense: .playStation
+            case .xbox: .xbox
+            }
+        }
+    }
+
+    private struct HotspotDTO: Codable {
+        var button: String
+        var kind: String
+        var x: Double
+        var y: Double
+        var r: Double?
+        var w: Double?
+        var h: Double?
+    }
+
+    private struct CalibrationExport: Codable {
+        var dualSense: [HotspotDTO]
+        var xboxSeriesX: [HotspotDTO]
+    }
+
+    @State private var art: ArtChoice = .dualSense
+    @State private var dualSpots: [ButtonHotspot] = ControllerArt.dualSenseHotspots
+    @State private var xboxSpots: [ButtonHotspot] = ControllerArt.xsxHotspots
+    @State private var selected: ControllerButton? = .touchpad
+    @State private var dragOrigin: ButtonHotspot?
+    @State private var resizeOrigin: ButtonHotspot?
+    @State private var statusMessage = ""
+
+    private var saveURL: URL {
+        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? URL(fileURLWithPath: NSHomeDirectory())
+        return support
+            .appendingPathComponent("KipControllerTester", isDirectory: true)
+            .appendingPathComponent("hotspot-calibration.json")
+    }
+
+    public init() {}
+
+    public var body: some View {
+        ZStack {
+            AppBackground()
+            VStack(spacing: 18) {
+                header
+                HStack(spacing: 18) {
+                    canvasCard
+                    sidebar
+                        .frame(width: 330)
+                }
+            }
+            .padding(28)
+        }
+        .preferredColorScheme(.dark)
+        .frame(minWidth: 1120, minHeight: 760)
+        .onAppear { loadSaved() }
+    }
+
+    private var spots: [ButtonHotspot] {
+        art == .dualSense ? dualSpots : xboxSpots
+    }
+
+    private var selectedSpot: ButtonHotspot? {
+        guard let selected else { return nil }
+        return spots.first(where: { $0.button == selected })
+    }
+
+    private var header: some View {
+        HStack {
+            HStack(spacing: 9) {
+                Image(systemName: "scope")
+                    .font(.system(size: 17, weight: .medium))
+                    .foregroundStyle(KipTheme.textPrimary)
+                Text("热区校准")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(KipTheme.textPrimary)
+            }
+            Spacer()
+            Text("拖动框移动，拖右下角圆点调大小；改完点右侧保存")
+                .font(.system(size: 12))
+                .foregroundStyle(KipTheme.textSecondary)
+        }
+    }
+
+    private var canvasCard: some View {
+        GeometryReader { proxy in
+            let container = proxy.size
+            let artSize = fittedSize(in: container, aspect: art.kind.aspectRatio)
+            ZStack {
+                if let image = art.kind.image() {
+                    Image(nsImage: image)
+                        .resizable()
+                        .interpolation(.high)
+                        .frame(width: artSize.width, height: artSize.height)
+                }
+                ForEach(sortedSpots) { spot in
+                    let shape = HotspotShape(spot: spot, size: artSize)
+                    let isSelected = selected == spot.button
+                    shape
+                        .fill(isSelected ? KipTheme.pressedHighlight.opacity(0.10) : Color.clear)
+                        .overlay {
+                            shape.stroke(
+                                isSelected ? KipTheme.pressedHighlight : Color.white.opacity(0.55),
+                                lineWidth: isSelected ? 2 : 1
+                            )
+                        }
+                        .contentShape(shape)
+                        .onTapGesture { selected = spot.button }
+                        .gesture(moveGesture(for: spot, artSize: artSize))
+                    if isSelected {
+                        Circle()
+                            .fill(KipTheme.pressedHighlight)
+                            .overlay(Circle().stroke(Color.black.opacity(0.55), lineWidth: 1))
+                            .frame(width: 11, height: 11)
+                            .position(handlePoint(for: spot, artSize: artSize))
+                            .highPriorityGesture(resizeGesture(for: spot, artSize: artSize))
+                    }
+                }
+            }
+            .frame(width: artSize.width, height: artSize.height)
+            .coordinateSpace(name: "artCanvas")
+            .position(x: container.width / 2, y: container.height / 2)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .testerCard()
+    }
+
+    private var sidebar: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Picker("手柄", selection: $art) {
+                ForEach(ArtChoice.allCases) { choice in
+                    Text(choice.title).tag(choice)
+                }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text("操作")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(KipTheme.textPrimary)
+                Text("1. 在列表或图上点选要调的按键\n2. 拖动框子移动位置\n3. 拖动框子右下角绿色圆点调整大小\n4. 两个手柄都调好后点“保存对齐结果”")
+                    .font(.system(size: 12))
+                    .foregroundStyle(KipTheme.textSecondary)
+                    .lineSpacing(3)
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(KipTheme.controlFill)
+            )
+
+            ScrollView {
+                LazyVStack(spacing: 3) {
+                    ForEach(spots) { spot in
+                        spotRow(spot)
+                    }
+                }
+            }
+            .frame(maxHeight: .infinity)
+
+            if let selectedSpot {
+                coordinateReadout(selectedSpot)
+            }
+
+            if !statusMessage.isEmpty {
+                Text(statusMessage)
+                    .font(.system(size: 11))
+                    .foregroundStyle(KipTheme.textSecondary)
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            HStack(spacing: 10) {
+                Button("恢复默认") {
+                    resetCurrentArt()
+                }
+                Spacer()
+                Button("保存对齐结果") {
+                    save()
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(KipTheme.pressedHighlight.opacity(0.85))
+            }
+        }
+        .padding(16)
+        .testerCard()
+    }
+
+    private func spotRow(_ spot: ButtonHotspot) -> some View {
+        let isSelected = selected == spot.button
+        return Button {
+            selected = spot.button
+        } label: {
+            HStack(spacing: 8) {
+                Text(spot.button.label(for: art.brand))
+                    .font(.system(size: 13, weight: isSelected ? .semibold : .regular))
+                    .foregroundStyle(KipTheme.textPrimary)
+                Text(spot.button.rawValue)
+                    .font(.system(size: 10, design: .monospaced))
+                    .foregroundStyle(KipTheme.textTertiary)
+                Spacer(minLength: 0)
+                if isSelected {
+                    Image(systemName: "scope")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(KipTheme.pressedHighlight)
+                }
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 7)
+            .background(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(isSelected ? KipTheme.controlFill : Color.clear)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func coordinateReadout(_ spot: ButtonHotspot) -> some View {
+        let text: String = switch spot.kind {
+        case let .circle(x, y, r):
+            String(format: "x %.3f  y %.3f  r %.3f", x, y, r)
+        case let .roundedRect(x, y, w, h):
+            String(format: "x %.3f  y %.3f  w %.3f  h %.3f", x, y, w, h)
+        }
+        return Text(text)
+            .font(.system(size: 12, design: .monospaced))
+            .foregroundStyle(KipTheme.textPrimary)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 7)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(KipTheme.controlFill)
+            )
+    }
+
+    // MARK: - Layout helpers
+
+    private var sortedSpots: [ButtonHotspot] {
+        spots.sorted { area($0) > area($1) }
+    }
+
+    private func area(_ spot: ButtonHotspot) -> CGFloat {
+        switch spot.kind {
+        case let .circle(_, _, r):
+            .pi * r * r
+        case let .roundedRect(_, _, w, h):
+            w * h / art.kind.aspectRatio
+        }
+    }
+
+    private func fittedSize(in container: CGSize, aspect: CGFloat) -> CGSize {
+        guard container.width > 0, container.height > 0 else { return .zero }
+        let available = CGSize(width: container.width - 40, height: container.height - 40)
+        if available.width / available.height > aspect {
+            return CGSize(width: available.height * aspect, height: available.height)
+        }
+        return CGSize(width: available.width, height: available.width / aspect)
+    }
+
+    private func handlePoint(for spot: ButtonHotspot, artSize: CGSize) -> CGPoint {
+        switch spot.kind {
+        case let .circle(x, y, r):
+            CGPoint(x: (x + r) * artSize.width, y: y * artSize.height)
+        case let .roundedRect(x, y, w, h):
+            CGPoint(x: (x + w / 2) * artSize.width, y: (y + h / 2) * artSize.height)
+        }
+    }
+
+    // MARK: - Editing
+
+    private func moveGesture(for spot: ButtonHotspot, artSize: CGSize) -> some Gesture {
+        DragGesture(minimumDistance: 1, coordinateSpace: .named("artCanvas"))
+            .onChanged { value in
+                if dragOrigin == nil {
+                    dragOrigin = spot
+                    selected = spot.button
+                }
+                guard let origin = dragOrigin else { return }
+                let dx = value.translation.width / artSize.width
+                let dy = value.translation.height / artSize.height
+                updateSpot(moved(origin, dx: dx, dy: dy))
+            }
+            .onEnded { _ in dragOrigin = nil }
+    }
+
+    private func resizeGesture(for spot: ButtonHotspot, artSize: CGSize) -> some Gesture {
+        DragGesture(minimumDistance: 0, coordinateSpace: .named("artCanvas"))
+            .onChanged { value in
+                if resizeOrigin == nil {
+                    resizeOrigin = spot
+                    selected = spot.button
+                }
+                guard let origin = resizeOrigin else { return }
+                switch origin.kind {
+                case let .circle(x, y, r):
+                    let newRadius = max(0.01, r + value.translation.width / artSize.width)
+                    updateSpot(ButtonHotspot(button: origin.button, kind: .circle(x: x, y: y, r: newRadius)))
+                case let .roundedRect(x, y, w, h):
+                    let newWidth = max(0.015, w + 2 * value.translation.width / artSize.width)
+                    let newHeight = max(0.015, h + 2 * value.translation.height / artSize.height)
+                    updateSpot(ButtonHotspot(button: origin.button, kind: .roundedRect(x: x, y: y, w: newWidth, h: newHeight)))
+                }
+            }
+            .onEnded { _ in resizeOrigin = nil }
+    }
+
+    private func moved(_ spot: ButtonHotspot, dx: CGFloat, dy: CGFloat) -> ButtonHotspot {
+        switch spot.kind {
+        case let .circle(x, y, r):
+            ButtonHotspot(
+                button: spot.button,
+                kind: .circle(x: min(max(x + dx, 0), 1), y: min(max(y + dy, 0), 1), r: r)
+            )
+        case let .roundedRect(x, y, w, h):
+            ButtonHotspot(
+                button: spot.button,
+                kind: .roundedRect(x: min(max(x + dx, 0), 1), y: min(max(y + dy, 0), 1), w: w, h: h)
+            )
+        }
+    }
+
+    private func updateSpot(_ spot: ButtonHotspot) {
+        if art == .dualSense {
+            if let index = dualSpots.firstIndex(where: { $0.button == spot.button }) {
+                dualSpots[index] = spot
+            }
+        } else if let index = xboxSpots.firstIndex(where: { $0.button == spot.button }) {
+            xboxSpots[index] = spot
+        }
+    }
+
+    private func resetCurrentArt() {
+        if art == .dualSense {
+            dualSpots = ControllerArt.dualSenseHotspots
+        } else {
+            xboxSpots = ControllerArt.xsxHotspots
+        }
+        statusMessage = "已恢复当前手柄的默认坐标"
+    }
+
+    // MARK: - Persistence
+
+    private static func dto(for spot: ButtonHotspot) -> HotspotDTO {
+        switch spot.kind {
+        case let .circle(x, y, r):
+            HotspotDTO(
+                button: spot.button.rawValue,
+                kind: "circle",
+                x: Double(x),
+                y: Double(y),
+                r: Double(r),
+                w: nil,
+                h: nil
+            )
+        case let .roundedRect(x, y, w, h):
+            HotspotDTO(
+                button: spot.button.rawValue,
+                kind: "roundedRect",
+                x: Double(x),
+                y: Double(y),
+                r: nil,
+                w: Double(w),
+                h: Double(h)
+            )
+        }
+    }
+
+    private static func spot(from dto: HotspotDTO) -> ButtonHotspot? {
+        guard let button = ControllerButton(rawValue: dto.button) else { return nil }
+        switch dto.kind {
+        case "circle":
+            guard let r = dto.r else { return nil }
+            return ButtonHotspot(button: button, kind: .circle(x: dto.x, y: dto.y, r: r))
+        case "roundedRect":
+            guard let w = dto.w, let h = dto.h else { return nil }
+            return ButtonHotspot(button: button, kind: .roundedRect(x: dto.x, y: dto.y, w: w, h: h))
+        default:
+            return nil
+        }
+    }
+
+    private func save() {
+        let export = CalibrationExport(
+            dualSense: dualSpots.map(Self.dto(for:)),
+            xboxSeriesX: xboxSpots.map(Self.dto(for:))
+        )
+        do {
+            let directory = saveURL.deletingLastPathComponent()
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+            let data = try encoder.encode(export)
+            try data.write(to: saveURL, options: .atomic)
+            statusMessage = "已保存到 \(saveURL.path)"
+        } catch {
+            statusMessage = "保存失败：\(error.localizedDescription)"
+        }
+    }
+
+    private func loadSaved() {
+        guard let data = try? Data(contentsOf: saveURL),
+              let export = try? JSONDecoder().decode(CalibrationExport.self, from: data)
+        else { return }
+        let loadedDual = export.dualSense.compactMap(Self.spot(from:))
+        let loadedXbox = export.xboxSeriesX.compactMap(Self.spot(from:))
+        if !loadedDual.isEmpty { dualSpots = loadedDual }
+        if !loadedXbox.isEmpty { xboxSpots = loadedXbox }
+        statusMessage = "已载入上次保存的坐标"
+    }
+}

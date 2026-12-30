@@ -5,9 +5,12 @@ import KipControllerTesterUI
 @main
 struct KipControllerTesterApp: App {
     private let provider: any ControllerInputProvider
+    private let isCalibrationMode: Bool
 
     init() {
-        let mockMode = ProcessInfo.processInfo.environment["KIPCONTROLLERTESTER_MOCK_UI"] ?? ""
+        let environment = ProcessInfo.processInfo.environment
+        let mockMode = environment["KIPCONTROLLERTESTER_MOCK_UI"] ?? ""
+        isCalibrationMode = environment["KIPCONTROLLERTESTER_CALIBRATE"] != nil
         provider = Self.makeProvider(mockMode: mockMode)
     }
 
@@ -46,7 +49,11 @@ struct KipControllerTesterApp: App {
 
     var body: some Scene {
         WindowGroup("手柄测试") {
-            KipControllerTesterBrowserView(provider: provider)
+            if isCalibrationMode {
+                HotspotCalibrationView()
+            } else {
+                KipControllerTesterBrowserView(provider: provider)
+            }
         }
         .defaultSize(width: 1280, height: 840)
     }
