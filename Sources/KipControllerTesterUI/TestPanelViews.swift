@@ -162,8 +162,7 @@ struct ArtworkCard: View {
         case .switch: "Nintendo"
         default: device.vendorName ?? device.brand.displayName
         }
-        guard device.transport != .unknown else { return vendor }
-        return "\(vendor) · \(device.transport.displayName)"
+        return vendor
     }
 }
 
