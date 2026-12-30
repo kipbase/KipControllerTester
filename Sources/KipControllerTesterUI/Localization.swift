@@ -130,6 +130,21 @@ public struct SettingsView: View {
     }
 }
 
+/// Keeps the hosting window's title in sync with the selected app language.
+struct WindowTitleBridge: NSViewRepresentable {
+    let title: String
+
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        DispatchQueue.main.async { view.window?.title = title }
+        return view
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {
+        DispatchQueue.main.async { nsView.window?.title = title }
+    }
+}
+
 private struct SettingsWindowBridge: NSViewRepresentable {
     func makeNSView(context: Context) -> NSView {
         let view = NSView()
