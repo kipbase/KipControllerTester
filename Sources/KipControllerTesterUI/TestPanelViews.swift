@@ -228,10 +228,10 @@ struct HotspotShape: Shape {
         }
     }
 
-    /// Interpolating centripetal Catmull-Rom spline rendered as a dense polyline. Curves pass
-    /// through the original control points so calibration alignment stays intact while arcs
-    /// become smooth instead of showing straight polygon edges.
-    private static func smoothedClosedPath(_ points: [CGPoint], samplesPerSegment: Int = 12) -> Path {
+    /// Smooth closed uniform cubic B-spline. Every segment is averaged from four adjacent
+    /// control points, giving C2-continuous arcs with no local spikes at closely spaced or
+    /// noisy contour vertices.
+    private static func smoothedClosedPath(_ points: [CGPoint], samplesPerSegment: Int = 24) -> Path {
         var path = Path()
         let count = points.count
         guard count >= 3 else {
@@ -242,42 +242,28 @@ struct HotspotShape: Shape {
             return path
         }
 
-        func knotDelta(_ a: CGPoint, _ b: CGPoint) -> CGFloat {
-            max(hypot(b.x - a.x, b.y - a.y), 0.001)
-        }
-
-        func interpolate(_ a: CGPoint, _ b: CGPoint, _ ta: CGFloat, _ tb: CGFloat, at t: CGFloat) -> CGPoint {
-            let span = tb - ta
-            guard span > 0 else { return a }
-            let wa = (tb - t) / span
-            let wb = (t - ta) / span
-            return CGPoint(x: a.x * wa + b.x * wb, y: a.y * wa + b.y * wb)
-        }
-
         for index in 0..<count {
-            let p0 = points[(index - 1 + count) % count]
-            let p1 = points[index]
-            let p2 = points[(index + 1) % count]
-            let p3 = points[(index + 2) % count]
-
-            let t0: CGFloat = 0
-            let t1 = t0 + sqrt(knotDelta(p0, p1))
-            let t2 = t1 + sqrt(knotDelta(p1, p2))
-            let t3 = t2 + sqrt(knotDelta(p2, p3))
+            let p0 = points[index]
+            let p1 = points[(index + 1) % count]
+            let p2 = points[(index + 2) % count]
+            let p3 = points[(index + 3) % count]
 
             for sample in 0..<samplesPerSegment {
-                let u = CGFloat(sample) / CGFloat(samplesPerSegment)
-                let t = t1 + (t2 - t1) * u
-                let a1 = interpolate(p0, p1, t0, t1, at: t)
-                let a2 = interpolate(p1, p2, t1, t2, at: t)
-                let a3 = interpolate(p2, p3, t2, t3, at: t)
-                let b1 = interpolate(a1, a2, t0, t2, at: t)
-                let b2 = interpolate(a2, a3, t1, t3, at: t)
-                let c = interpolate(b1, b2, t1, t2, at: t)
+                let t = CGFloat(sample) / CGFloat(samplesPerSegment)
+                let t2 = t * t
+                let t3 = t2 * t
+                let b0 = (-t3 + 3 * t2 - 3 * t + 1) / 6
+                let b1 = (3 * t3 - 6 * t2 + 4) / 6
+                let b2 = (-3 * t3 + 3 * t2 + 3 * t + 1) / 6
+                let b3 = t3 / 6
+                let point = CGPoint(
+                    x: b0 * p0.x + b1 * p1.x + b2 * p2.x + b3 * p3.x,
+                    y: b0 * p0.y + b1 * p1.y + b2 * p2.y + b3 * p3.y
+                )
                 if index == 0 && sample == 0 {
-                    path.move(to: c)
+                    path.move(to: point)
                 } else {
-                    path.addLine(to: c)
+                    path.addLine(to: point)
                 }
             }
         }
