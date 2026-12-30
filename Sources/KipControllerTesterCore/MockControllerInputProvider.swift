@@ -45,7 +45,7 @@ public final class MockControllerInputProvider: ControllerInputProvider {
     }
 
     public func start() {
-        guard demoStyle != .none, let device = devices.first else { return }
+        guard demoStyle != .none, !devices.isEmpty else { return }
         demoTask?.cancel()
         demoTask = Task { [weak self] in
             guard let self else { return }
@@ -53,8 +53,12 @@ public final class MockControllerInputProvider: ControllerInputProvider {
             case .none:
                 return
             case .allPressed:
-                self.send(Self.allPressedSnapshot(for: device, timestamp: Self.currentMediaTime()), deviceID: device.id)
+                let timestamp = Self.currentMediaTime()
+                for device in self.devices {
+                    self.send(Self.allPressedSnapshot(for: device, timestamp: timestamp), deviceID: device.id)
+                }
             case .animated:
+                let device = self.devices[0]
                 var phase: Double = 0
                 while !Task.isCancelled {
                     let snapshot = Self.animatedSnapshot(for: device, phase: phase, timestamp: Self.currentMediaTime())

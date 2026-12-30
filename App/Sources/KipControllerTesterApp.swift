@@ -42,6 +42,23 @@ struct KipControllerTesterApp: App {
                 rumbleLocations: [.whole, .leftHandle, .rightHandle]
             )
             return MockControllerInputProvider(devices: xbox.devices + dualSense.devices)
+        case "triple", "triple-all":
+            let xbox = MockControllerInputProvider.xboxSeriesX(
+                rumbleLocations: [.whole, .leftHandle, .rightHandle]
+            )
+            let dualSense = MockControllerInputProvider.dualSense(
+                rumbleLocations: [.whole, .leftHandle, .rightHandle]
+            )
+            let switchPro = MockControllerInputProvider.switchPro(
+                rumbleLocations: [.whole, .leftHandle, .rightHandle]
+            )
+            let mock = MockControllerInputProvider(
+                devices: xbox.devices + dualSense.devices + switchPro.devices
+            )
+            mock.demoStyle = mockMode == "triple-all" ? .allPressed : .none
+            return CompositeControllerInputProvider(
+                providers: [mock, GameControllerInputProvider()]
+            )
         default:
             return GameControllerInputProvider()
         }

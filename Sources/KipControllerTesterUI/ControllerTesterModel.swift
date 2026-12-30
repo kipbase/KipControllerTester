@@ -15,6 +15,9 @@ public final class ControllerTesterModel {
         didSet {
             guard oldValue != selectedDeviceID else { return }
             resetSession()
+            if let selectedDeviceID, let cached = latestSnapshots[selectedDeviceID] {
+                handle(cached)
+            }
         }
     }
 
@@ -24,6 +27,7 @@ public final class ControllerTesterModel {
 
     private var tracker = PollingRateTracker(window: 1.0)
     private var lastSnapshotTime: TimeInterval = 0
+    private var latestSnapshots: [String: ControllerSnapshot] = [:]
     private var timerTask: Task<Void, Never>?
     private var isStarted = false
 
@@ -56,7 +60,9 @@ public final class ControllerTesterModel {
             }
         }
         provider.onSnapshot = { [weak self] deviceID, snapshot in
-            guard let self, deviceID == self.selectedDeviceID else { return }
+            guard let self else { return }
+            self.latestSnapshots[deviceID] = snapshot
+            guard deviceID == self.selectedDeviceID else { return }
             self.handle(snapshot)
         }
 
