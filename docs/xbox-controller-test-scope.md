@@ -106,6 +106,18 @@ XBOX 手柄没有的项：触控板、体感（不纳入 XBOX 测试范围）。
 - [ ] 蓝牙与 USB 的实测采样率区间
 - [ ] Xbox Elite 真机：P1–P4 在默认配置 / 自定义配置下的表现
 
+## 可参考的开源项目
+
+| 项目 | 方向 | 许可 | 参考价值 |
+|---|---|---|---|
+| [ViniZap4/ControlDeck](https://github.com/ViniZap4/ControlDeck) | macOS 手柄管理/测试（SwiftUI + GameController/IOKit/CoreHID） | MIT | 最接近的同类实现：已做实时输入显示、Button Test、按 locality（left/right handle、triggers）的 CoreHaptics Rumble Test（强度/锐度/时长滑杆 + 脉冲/渐变）、传输方式图标与电量、摇杆死区与校准 |
+| [ryleighnewman/InputConfig](https://github.com/ryleighnewman/InputConfig) | macOS 手柄/输入映射器（Swift，256★） | MIT | 对 Mac 手柄行为摸得最透的实战代码与文档：Elite 背键在默认/自定义配置下的表现、各手柄蓝牙/USB 行为、HID/GameController 兼容细节 |
+| [megatih/GameControllerDiagnostics](https://github.com/megatih/GameControllerDiagnostics) | macOS 全项手柄诊断（Swift） | GPL-3.0 | 同为“测试每个输入/传感器/马达”的定位：摇杆、按键、体感、震动、自适应扳机、灯条 |
+| [FlickerSoul/GameControllerExp](https://github.com/FlickerSoul/GameControllerExp) | macOS 手柄调试工具（Swift） | 无许可 | 实时按键/扳机/摇杆/体感显示与 DualSense 自适应扳机调试；无许可证只能看思路，不能拷贝代码 |
+| [SDL](https://github.com/libsdl-org/SDL)（`src/joystick/apple/SDL_mfijoystick.m`） | 跨平台输入库的 macOS GameController 后端 | zlib | 型号推断（按 `Button Share` / `paddleButtonOne` 是否存在）、`supportedLocalities` 遍历、各平台 profile 兼容处理 |
+
+注意：本项目是 AGPL-3.0，可以复用 MIT 代码（保留版权声明）；GPL-3.0 与 AGPL-3.0 兼容；**无许可证的项目不要拷贝代码**。另外 `scripts/probe-controller.swift` 的思路也与社区探针（如 GameController native probe gist）一致。
+
 ## 参考
 
 - Apple GameController：`GCDeviceHaptics` / `GCHapticsLocality` / `supportedLocalities`
