@@ -28,11 +28,19 @@ swift test                    # Core 单元测试
 swift scripts/probe-controller.swift   # 连上手柄后打印 vendorName / supportedLocalities / 电量等原始字段
 ```
 
-## 关键约束：避免多个输入所有者
+## KipDeck 接入兼容性（硬性要求，所有功能都必须考虑）
 
-- 独立 App：使用自己的 `GameControllerInputProvider` 接管 `GCController.valueChangedHandler`。
-- 嵌入 KipDeck：必须通过 `ControllerInputProvider` 适配 KipDeck 现有的 `ControllerHub` / `GamepadStateReading`，**不能**两边同时抢 `valueChangedHandler`。
-- 嵌入串流时，测试界面要暂停向主机发送按键并暂停游戏震动，避免测试按键同时控制游戏或与游戏抢震动控制权。
+这个项目的每一层设计都要保证既能独立 App 运行，也能被 KipDeck 直接引用嵌入；写新功能前先过一遍这一节：
+
+- **输入所有者唯一**：独立 App 用自带的 `GameControllerInputProvider` 接管 `GCController.valueChangedHandler`；嵌入 KipDeck 时必须通过 `ControllerInputProvider` 适配 KipDeck 现有的 `ControllerHub` / `GamepadStateReading`，**不能**两边同时抢 `valueChangedHandler`。
+- **不需要做“暂停串流输入 / 暂停游戏震动”的逻辑**：KipDeck 在串流期间会用遮罩层覆盖整个主窗口，用户无法在主界面操作；KipDeck 设置的手柄列表也不保留单独的“测试振动”按钮，统一通过一个按钮打开独立的 tester 窗口。因此测试窗口在嵌入模式下可以正常读取输入和测试震动，不要额外加 gating / 暂停代码。
+- **UI 与输入解耦**：`KipControllerTesterUI` 只能依赖 `KipControllerTesterCore` 的抽象（`ControllerInputProvider` 及数据模型），不能直接用 `GCController.current`、不能假设存在某个全局单例；所有视图/窗口通过注入 provider 创建，KipDeck 传入自己的适配 provider，独立 App 传入 GameController provider。
+- **资源与身份不自带 App 假设**：资源用 `Bundle.module`（不要用 `Bundle.main`），不依赖独立 App 的 Info.plist、AppDelegate、bundle id 或 app icon；嵌入时由宿主窗口托管生命周期。
+- **能力可能不完整**：KipDeck 的 `ControllerHub` / `GamepadStateReading` 目前只读标准按键/摇杆/扳机，没有 Share 与背键；provider 协议与 UI 必须按 `ControllerDeviceInfo` 能力标记优雅降级（没上报的按键/震动能力不显示或禁用），不能因为宿主 provider 不提供某个能力就崩或显示错误。
+- **公开入口清晰稳定**：对外暴露一个公开的 SwiftUI 根视图（以及后续的窗口/面板入口）和公开的 provider 协议；新增公开类型注意命名避免与 KipDeck 冲突（模块名已带 `KipControllerTester` 前缀）。
+- **不引入冲突依赖**：纯 Swift，不引入 C 依赖 / 桥接头文件 / 与 KipDeck 重复的第三方包；平台与并发设置与 KipDeck 保持一致（macOS 26+、arm64、Swift 6）。
+- **Mock provider 内置**：Core/UI 要自带 mock 输入提供者，既用于独立 App 的预览模式，也方便 KipDeck 嵌入和 UI 开发不依赖真机。
+- **集成改动在 KipDeck 仓库做**：本仓库不修改 `/Users/kipbase/KipDeck` 的源码；接入时在 KipDeck 以 Swift Package 依赖引用本仓库并写适配器。
 
 ## 已知手柄协议与扩展按键事实
 
