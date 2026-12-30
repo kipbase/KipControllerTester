@@ -2,7 +2,7 @@ import Foundation
 
 /// Abstraction over "where controller input comes from".
 ///
-/// - Standalone app: ``GameControllerInputProvider`` (in a later milestone) captures `GCController` input.
+/// - Standalone app: ``GameControllerInputProvider`` captures `GCController` input.
 /// - Embedded in KipDeck: an adapter wraps KipDeck's existing `ControllerHub` / `GamepadStateReading`
 ///   so both sides never compete for `GCController.valueChangedHandler`.
 ///
@@ -21,9 +21,33 @@ public protocol ControllerInputProvider: AnyObject {
     func start()
     func stop()
 
-    /// Starts rumble on the device. Returns `false` when the device or rumble is unavailable.
+    /// Starts rumble on one actuator location of the device.
+    /// Returns `false` when the device is unknown or does not expose that location.
     @discardableResult
-    func startRumble(deviceID: String, intensity: Float, duration: TimeInterval) -> Bool
+    func startRumble(
+        deviceID: String,
+        location: ControllerRumbleLocation,
+        intensity: Float,
+        duration: TimeInterval
+    ) -> Bool
 
+    /// Stops rumble on one actuator location.
+    func stopRumble(deviceID: String, location: ControllerRumbleLocation)
+
+    /// Stops all rumble on the device.
     func stopRumble(deviceID: String)
+}
+
+extension ControllerInputProvider {
+    /// Convenience: whole-controller rumble.
+    @discardableResult
+    public func startRumble(deviceID: String, intensity: Float, duration: TimeInterval) -> Bool {
+        startRumble(deviceID: deviceID, location: .whole, intensity: intensity, duration: duration)
+    }
+
+    public func stopRumble(deviceID: String) {
+        for location in ControllerRumbleLocation.allCases {
+            stopRumble(deviceID: deviceID, location: location)
+        }
+    }
 }

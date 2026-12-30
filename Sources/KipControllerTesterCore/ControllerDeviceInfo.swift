@@ -41,28 +41,28 @@ public struct ControllerDeviceInfo: Identifiable, Equatable, Sendable {
     public var name: String
     public var vendorName: String?
     public var brand: ControllerBrand
+    public var model: ControllerModel
     public var transport: ControllerTransport
     public var battery: ControllerBattery?
-    public var hasTouchpad: Bool
-    public var hasMotion: Bool
+    public var capabilities: ControllerCapabilities
 
     public init(
         id: String,
         name: String,
         vendorName: String? = nil,
         brand: ControllerBrand = .generic,
+        model: ControllerModel = .generic,
         transport: ControllerTransport = .unknown,
         battery: ControllerBattery? = nil,
-        hasTouchpad: Bool = false,
-        hasMotion: Bool = false
+        capabilities: ControllerCapabilities = ControllerCapabilities()
     ) {
         self.id = id
         self.name = name
         self.vendorName = vendorName
         self.brand = brand
+        self.model = model
         self.transport = transport
         self.battery = battery
-        self.hasTouchpad = hasTouchpad
-        self.hasMotion = hasMotion
+        self.capabilities = capabilities
     }
 }

@@ -19,6 +19,8 @@
 - `Resources/Assets.xcassets`、`scripts/build.sh`（输出 `dist/KipControllerTester.app`，不压缩 zip）、`scripts/probe-controller.swift`（实机探针，打印 GameController 原始字段）。
 - `docs/design/ui-mockup-calm.png`：新版「大气沉稳」设计基准（用户已认可，旧的高饱和霓虹设计稿作废）。
 - `docs/xbox-controller-test-scope.md`：XBOX 第一期可测试范围 / 震动能力 / 型号识别调研结论。
+- `docs/roadmap-v1.md`：第一版（仅 XSX 手柄）开发流程与当前进度。
+- `~/Downloads/xsx.jpg`：用户提供的 Xbox Series X|S 手柄正面图（1350×759 白底 JPG，待抠成透明 PNG 放进 UI 资源）。
 
 ## 常用命令
 

@@ -45,6 +45,7 @@ extension ControllerButton {
             case .menu: "Menu"
             case .view: "View"
             case .home: "Xbox 键"
+            case .share: "Share"
             default: genericLabel
             }
         case .playStation:
