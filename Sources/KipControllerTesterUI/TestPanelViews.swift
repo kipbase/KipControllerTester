@@ -223,15 +223,66 @@ struct HotspotShape: Shape {
             }
             return path.applying(CGAffineTransform(translationX: x * size.width, y: y * size.height))
         case let .polygon(points):
-            var path = Path()
+            let pixelPoints = points.map { CGPoint(x: $0.x * size.width, y: $0.y * size.height) }
+            return Self.smoothedClosedPath(pixelPoints)
+        }
+    }
+
+    /// Interpolating centripetal Catmull-Rom spline rendered as a dense polyline. Curves pass
+    /// through the original control points so calibration alignment stays intact while arcs
+    /// become smooth instead of showing straight polygon edges.
+    private static func smoothedClosedPath(_ points: [CGPoint], samplesPerSegment: Int = 12) -> Path {
+        var path = Path()
+        let count = points.count
+        guard count >= 3 else {
             guard let first = points.first else { return path }
-            path.move(to: CGPoint(x: first.x * size.width, y: first.y * size.height))
-            for point in points.dropFirst() {
-                path.addLine(to: CGPoint(x: point.x * size.width, y: point.y * size.height))
-            }
+            path.move(to: first)
+            for point in points.dropFirst() { path.addLine(to: point) }
             path.closeSubpath()
             return path
         }
+
+        func knotDelta(_ a: CGPoint, _ b: CGPoint) -> CGFloat {
+            max(hypot(b.x - a.x, b.y - a.y), 0.001)
+        }
+
+        func interpolate(_ a: CGPoint, _ b: CGPoint, _ ta: CGFloat, _ tb: CGFloat, at t: CGFloat) -> CGPoint {
+            let span = tb - ta
+            guard span > 0 else { return a }
+            let wa = (tb - t) / span
+            let wb = (t - ta) / span
+            return CGPoint(x: a.x * wa + b.x * wb, y: a.y * wa + b.y * wb)
+        }
+
+        for index in 0..<count {
+            let p0 = points[(index - 1 + count) % count]
+            let p1 = points[index]
+            let p2 = points[(index + 1) % count]
+            let p3 = points[(index + 2) % count]
+
+            let t0: CGFloat = 0
+            let t1 = t0 + sqrt(knotDelta(p0, p1))
+            let t2 = t1 + sqrt(knotDelta(p1, p2))
+            let t3 = t2 + sqrt(knotDelta(p2, p3))
+
+            for sample in 0..<samplesPerSegment {
+                let u = CGFloat(sample) / CGFloat(samplesPerSegment)
+                let t = t1 + (t2 - t1) * u
+                let a1 = interpolate(p0, p1, t0, t1, at: t)
+                let a2 = interpolate(p1, p2, t1, t2, at: t)
+                let a3 = interpolate(p2, p3, t2, t3, at: t)
+                let b1 = interpolate(a1, a2, t0, t2, at: t)
+                let b2 = interpolate(a2, a3, t1, t3, at: t)
+                let c = interpolate(b1, b2, t1, t2, at: t)
+                if index == 0 && sample == 0 {
+                    path.move(to: c)
+                } else {
+                    path.addLine(to: c)
+                }
+            }
+        }
+        path.closeSubpath()
+        return path
     }
 }
 
