@@ -141,8 +141,8 @@ enum ControllerArt {
         .init(button: .menu, kind: .circle(x: 0.6239, y: 0.1915, r: 0.0215)),
         .init(button: .home, kind: .circle(x: 0.5713, y: 0.3020, r: 0.0210)),
         .init(button: .share, kind: .roundedRect(x: 0.4282, y: 0.3010, w: 0.0389, h: 0.0543, corner: 0.2222)),
-        .init(button: .leftShoulder, kind: .roundedRect(x: 0.2300, y: 0.0600, w: 0.2400, h: 0.1150, corner: 0.40, rotation: -10.0)),
-        .init(button: .rightShoulder, kind: .roundedRect(x: 0.7700, y: 0.0600, w: 0.2400, h: 0.1150, corner: 0.40, rotation: 10.0)),
+        .init(button: .leftShoulder, kind: .polygon(points: [CGPoint(x: 0.3500, y: 0.0294), CGPoint(x: 0.3037, y: 0.0020), CGPoint(x: 0.2663, y: 0.0042), CGPoint(x: 0.2159, y: 0.0149), CGPoint(x: 0.1815, y: 0.0294), CGPoint(x: 0.1500, y: 0.0498), CGPoint(x: 0.1382, y: 0.0622), CGPoint(x: 0.1259, y: 0.0799), CGPoint(x: 0.1144, y: 0.1041), CGPoint(x: 0.1100, y: 0.1170), CGPoint(x: 0.1200, y: 0.1105), CGPoint(x: 0.1592, y: 0.0762), CGPoint(x: 0.1945, y: 0.0595), CGPoint(x: 0.2315, y: 0.0493), CGPoint(x: 0.2496, y: 0.0471), CGPoint(x: 0.2526, y: 0.0450), CGPoint(x: 0.3096, y: 0.0375), CGPoint(x: 0.3496, y: 0.0348)])),
+        .init(button: .rightShoulder, kind: .polygon(points: [CGPoint(x: 0.6500, y: 0.0294), CGPoint(x: 0.6963, y: 0.0020), CGPoint(x: 0.7337, y: 0.0042), CGPoint(x: 0.7841, y: 0.0149), CGPoint(x: 0.8185, y: 0.0294), CGPoint(x: 0.8500, y: 0.0498), CGPoint(x: 0.8618, y: 0.0622), CGPoint(x: 0.8741, y: 0.0799), CGPoint(x: 0.8856, y: 0.1041), CGPoint(x: 0.8900, y: 0.1170), CGPoint(x: 0.8800, y: 0.1105), CGPoint(x: 0.8408, y: 0.0762), CGPoint(x: 0.8055, y: 0.0595), CGPoint(x: 0.7685, y: 0.0493), CGPoint(x: 0.7504, y: 0.0471), CGPoint(x: 0.7474, y: 0.0450), CGPoint(x: 0.6904, y: 0.0375), CGPoint(x: 0.6504, y: 0.0348)])),
     ]
 }
 
