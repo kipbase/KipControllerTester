@@ -423,11 +423,11 @@ struct SwitchTriggerPair: View {
     let highlight: Color
 
     var body: some View {
-        HStack(spacing: 18) {
+        HStack(spacing: 16) {
             SwitchTriggerPad(label: "ZL", isLeft: true, isPressed: leftPressed, highlight: highlight)
             SwitchTriggerPad(label: "ZR", isLeft: false, isPressed: rightPressed, highlight: highlight)
         }
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, alignment: .center)
     }
 }
 
@@ -454,12 +454,12 @@ struct SwitchTriggerPad: View {
                 .shadow(color: isPressed ? highlight.opacity(0.90) : .clear, radius: 14)
                 .shadow(color: isPressed ? highlight.opacity(0.55) : .clear, radius: 4)
             Text(label)
-                .font(.system(size: 15, weight: .semibold))
+                .font(.system(size: 12.5, weight: .semibold))
                 .foregroundStyle(isPressed ? highlight : KipTheme.textSecondary)
                 .shadow(color: isPressed ? highlight.opacity(0.65) : .clear, radius: 6)
         }
         .aspectRatio(155.0 / 78.0, contentMode: .fit)
-        .frame(maxWidth: .infinity)
+        .frame(height: 42)
         .animation(.easeOut(duration: 0.12), value: isPressed)
     }
 }
