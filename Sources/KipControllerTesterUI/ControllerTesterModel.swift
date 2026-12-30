@@ -131,4 +131,16 @@ public final class ControllerTesterModel {
             duration: 0.7
         )
     }
+
+    // MARK: - DualSense extras
+
+    public func setAdaptiveTrigger(side: AdaptiveTriggerSide, effect: AdaptiveTriggerEffect) {
+        guard let selectedDeviceID else { return }
+        _ = provider.setAdaptiveTrigger(deviceID: selectedDeviceID, side: side, effect: effect)
+    }
+
+    public func setLightbarColor(_ color: LightbarColor?) {
+        guard let selectedDeviceID else { return }
+        _ = provider.setLightbarColor(deviceID: selectedDeviceID, color: color)
+    }
 }

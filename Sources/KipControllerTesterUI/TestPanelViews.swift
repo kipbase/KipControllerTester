@@ -53,26 +53,47 @@ struct TesterPanelContent: View {
     @Bindable var model: ControllerTesterModel
 
     var body: some View {
+        let device = model.selectedDevice
+        let brand = device?.brand ?? .xbox
+        let capabilities = device?.capabilities ?? ControllerCapabilities()
+
         HStack(alignment: .top, spacing: 18) {
             VStack(spacing: 16) {
-                ArtworkCard(device: model.selectedDevice, snapshot: model.snapshot)
+                ArtworkCard(device: device, snapshot: model.snapshot)
                 FooterStatsView(
                     pollingRate: model.pollingRate,
                     pressedCount: model.testedButtons.count,
-                    totalButtons: model.selectedDevice?.capabilities.buttons.count ?? 0,
-                    battery: model.selectedDevice?.battery
+                    totalButtons: capabilities.buttons.count,
+                    battery: device?.battery
                 )
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-            VStack(spacing: 14) {
-                SticksCard(snapshot: model.snapshot, brand: model.selectedDevice?.brand ?? .xbox)
-                TriggersCard(snapshot: model.snapshot, brand: model.selectedDevice?.brand ?? .xbox)
-                RumbleCard(
-                    locations: model.selectedDevice?.capabilities.rumbleLocations ?? [],
-                    hasDevice: model.selectedDevice != nil,
-                    onTrigger: { model.triggerRumble($0) }
-                )
+            // Extra capability cards (adaptive triggers, touchpad, motion, lightbar) make
+            // the right column taller than the window on shorter displays, so it scrolls.
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(spacing: 14) {
+                    SticksCard(snapshot: model.snapshot, brand: brand)
+                    TriggersCard(snapshot: model.snapshot, brand: brand)
+                    if capabilities.hasAdaptiveTriggers {
+                        AdaptiveTriggerCard(model: model, brand: brand)
+                    }
+                    if capabilities.hasTouchpad {
+                        TouchpadCard(snapshot: model.snapshot, brand: brand, showsMuteNote: brand == .playStation)
+                    }
+                    if capabilities.hasMotion {
+                        MotionCard(snapshot: model.snapshot)
+                    }
+                    RumbleCard(
+                        locations: capabilities.rumbleLocations,
+                        hasDevice: device != nil,
+                        onTrigger: { model.triggerRumble($0) }
+                    )
+                    if capabilities.hasLightbar {
+                        LightbarCard(model: model)
+                    }
+                }
+                .padding(.bottom, 2)
             }
             .frame(width: 330)
         }
@@ -99,7 +120,10 @@ struct ArtworkCard: View {
 
                 Spacer(minLength: 10)
 
-                ControllerArtView(pressedButtons: snapshot.buttons)
+                ControllerArtView(
+                    pressedButtons: snapshot.buttons,
+                    art: ControllerArt.Kind.artwork(for: device.model)
+                )
                     .frame(maxWidth: 540, maxHeight: 430)
                     .padding(.horizontal, 24)
 
@@ -113,7 +137,7 @@ struct ArtworkCard: View {
                     Text("未检测到手柄")
                         .font(.system(size: 17, weight: .medium))
                         .foregroundStyle(KipTheme.textPrimary)
-                    Text("请通过蓝牙或 USB 连接 Xbox Series X|S 手柄")
+                    Text("请通过蓝牙或 USB 连接手柄")
                         .font(.system(size: 12.5))
                         .foregroundStyle(KipTheme.textSecondary)
                 }
@@ -125,26 +149,31 @@ struct ArtworkCard: View {
     }
 
     private func subtitle(for device: ControllerDeviceInfo) -> String {
-        let vendor = device.brand == .xbox ? "Microsoft" : (device.vendorName ?? device.brand.displayName)
+        let vendor: String = switch device.brand {
+        case .xbox: "Microsoft"
+        case .playStation: "Sony"
+        default: device.vendorName ?? device.brand.displayName
+        }
         return "\(vendor) · \(device.transport.displayName)"
     }
 }
 
 struct ControllerArtView: View {
     let pressedButtons: Set<ControllerButton>
+    var art: ControllerArt.Kind = .xboxSeriesX
 
     var body: some View {
         GeometryReader { proxy in
             let size = proxy.size
             ZStack {
-                if let image = ControllerArt.xsxImage() {
+                if let image = art.image() {
                     Image(nsImage: image)
                         .resizable()
                         .interpolation(.high)
                         .aspectRatio(contentMode: .fit)
                         .frame(width: size.width, height: size.height)
                 }
-                ForEach(ControllerArt.xsxHotspots) { spot in
+                ForEach(art.hotspots) { spot in
                     if pressedButtons.contains(spot.button) {
                         HotspotShape(spot: spot, size: size)
                             .fill(Color.white.opacity(0.16))
@@ -154,7 +183,7 @@ struct ControllerArtView: View {
                 }
             }
         }
-        .aspectRatio(ControllerArt.xsxAspectRatio, contentMode: .fit)
+        .aspectRatio(art.aspectRatio, contentMode: .fit)
     }
 }
 
@@ -289,7 +318,10 @@ struct TriggersCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            CardHeader(title: "扳机", helpText: "显示 LT / RT 的模拟行程，0% ~ 100%。")
+            CardHeader(
+                title: "扳机",
+                helpText: "显示 \(brand.triggerLabel(left: true)) / \(brand.triggerLabel(left: false)) 的模拟行程，0% ~ 100%。"
+            )
             VStack(spacing: 10) {
                 TriggerRow(
                     label: brand.triggerLabel(left: true),

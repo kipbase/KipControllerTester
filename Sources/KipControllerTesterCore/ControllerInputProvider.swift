@@ -36,6 +36,19 @@ public protocol ControllerInputProvider: AnyObject {
 
     /// Stops all rumble on the device.
     func stopRumble(deviceID: String)
+
+    /// Applies an adaptive trigger effect (DualSense). Returns `false` when unsupported.
+    @discardableResult
+    func setAdaptiveTrigger(
+        deviceID: String,
+        side: AdaptiveTriggerSide,
+        effect: AdaptiveTriggerEffect
+    ) -> Bool
+
+    /// Sets the lightbar color; `nil` restores the color the controller had before testing.
+    /// Returns `false` when the device has no lightbar or the provider cannot control it.
+    @discardableResult
+    func setLightbarColor(deviceID: String, color: LightbarColor?) -> Bool
 }
 
 extension ControllerInputProvider {
@@ -49,5 +62,21 @@ extension ControllerInputProvider {
         for location in ControllerRumbleLocation.allCases {
             stopRumble(deviceID: deviceID, location: location)
         }
+    }
+
+    /// Default: providers that only expose Xbox-style input do not support adaptive triggers.
+    @discardableResult
+    public func setAdaptiveTrigger(
+        deviceID: String,
+        side: AdaptiveTriggerSide,
+        effect: AdaptiveTriggerEffect
+    ) -> Bool {
+        false
+    }
+
+    /// Default: providers without lightbar control ignore color changes.
+    @discardableResult
+    public func setLightbarColor(deviceID: String, color: LightbarColor?) -> Bool {
+        false
     }
 }

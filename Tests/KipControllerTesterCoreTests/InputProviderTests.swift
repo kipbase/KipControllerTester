@@ -73,3 +73,58 @@ struct MockProviderTests {
         #expect(received?.1 == snapshot)
     }
 }
+
+struct DualSenseTests {
+    @Test func dualSenseCapabilities() {
+        let caps = ControllerCapabilities.dualSense
+        #expect(caps.buttons.contains(.touchpad))
+        #expect(caps.buttons.contains(.menu))
+        #expect(caps.buttons.contains(.view))
+        #expect(caps.buttons.count == 16)
+        #expect(caps.hasTouchpad)
+        #expect(caps.hasMotion)
+        #expect(caps.hasAdaptiveTriggers)
+        #expect(caps.hasLightbar)
+        #expect(ControllerModel.dualSense.displayName == "DualSense 型")
+        #expect(ControllerModel.dualShock4.displayName == "DualShock 4 型")
+    }
+
+    @MainActor
+    @Test func mockDualSenseRecordsAdaptiveTriggerAndLightbar() {
+        let provider = MockControllerInputProvider.dualSense()
+        let id = provider.devices[0].id
+        #expect(provider.devices[0].model == .dualSense)
+        #expect(provider.devices[0].brand == .playStation)
+
+        #expect(provider.setAdaptiveTrigger(deviceID: id, side: .left, effect: .weapon(startPosition: 0.2, endPosition: 0.5, resistiveStrength: 0.8)))
+        #expect(provider.setAdaptiveTrigger(deviceID: id, side: .right, effect: .off))
+        #expect(provider.adaptiveTriggerRequests.count == 2)
+        #expect(provider.adaptiveTriggerRequests[0].side == .left)
+        #expect(provider.adaptiveTriggerRequests[1].effect == .off)
+
+        #expect(provider.setLightbarColor(deviceID: id, color: LightbarColor(red: 0.1, green: 0.2, blue: 0.9)))
+        #expect(provider.setLightbarColor(deviceID: id, color: nil))
+        #expect(provider.lightbarRequests.count == 2)
+        #expect(provider.lightbarRequests[0].color == LightbarColor(red: 0.1, green: 0.2, blue: 0.9))
+        #expect(provider.lightbarRequests[1].color == nil)
+
+        // Xbox mock does not support DualSense-only features.
+        let xbox = MockControllerInputProvider.xboxSeriesX()
+        #expect(!xbox.setAdaptiveTrigger(deviceID: xbox.devices[0].id, side: .left, effect: .off))
+        #expect(!xbox.setLightbarColor(deviceID: xbox.devices[0].id, color: nil))
+    }
+
+    @Test func snapshotCarriesTouchpadAndMotion() {
+        let snapshot = ControllerSnapshot(
+            buttons: [.touchpad],
+            touchPrimary: SIMD2(0.25, -0.5),
+            touchSecondary: SIMD2(-0.1, 0.3),
+            gyro: SIMD3(1, 2, 3),
+            accel: SIMD3(0, 1, 0)
+        )
+        #expect(snapshot.touchPrimary == SIMD2(0.25, -0.5))
+        #expect(snapshot.touchSecondary == SIMD2(-0.1, 0.3))
+        #expect(snapshot.gyro == SIMD3(1, 2, 3))
+        #expect(snapshot.accel == SIMD3(0, 1, 0))
+    }
+}

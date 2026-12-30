@@ -17,6 +17,7 @@ public final class GameControllerInputProvider: ControllerInputProvider {
 
     private var controllers: [String: GCController] = [:]
     private var rumbleEngines: [String: RumbleEngine] = [:]
+    private var originalLightColors: [String: GCColor] = [:]
     private var observers: [NSObjectProtocol] = []
     private var isStarted = false
     private let log = Logger(subsystem: "com.kipbase.KipControllerTester", category: "input")
@@ -54,20 +55,16 @@ public final class GameControllerInputProvider: ControllerInputProvider {
         }
         observers.removeAll()
 
-        for controller in controllers.values {
-            controller.extendedGamepad?.valueChangedHandler = nil
+        for (id, controller) in controllers {
+            teardown(controller, id: id)
         }
-        for engine in rumbleEngines.values {
-            engine.stopAll()
-        }
-        rumbleEngines.removeAll()
         controllers.removeAll()
-        GCController.stopWirelessControllerDiscovery()
 
         if !devices.isEmpty {
             devices = []
             onDevicesChanged?([])
         }
+        GCController.stopWirelessControllerDiscovery()
     }
 
     // MARK: - Device sync
@@ -77,9 +74,7 @@ public final class GameControllerInputProvider: ControllerInputProvider {
         let currentIDs = Set(current.map(Self.id(for:)))
 
         for (id, controller) in controllers where !currentIDs.contains(id) {
-            controller.extendedGamepad?.valueChangedHandler = nil
-            rumbleEngines[id]?.stopAll()
-            rumbleEngines[id] = nil
+            teardown(controller, id: id)
             controllers[id] = nil
         }
 
@@ -98,16 +93,52 @@ public final class GameControllerInputProvider: ControllerInputProvider {
     private func attach(_ controller: GCController, id: String) {
         controllers[id] = controller
         controller.handlerQueue = .main
-        controller.extendedGamepad?.valueChangedHandler = { [weak self] gamepad, _ in
+        controller.extendedGamepad?.valueChangedHandler = { [weak self, weak controller] gamepad, _ in
+            guard let controller else { return }
             MainActor.assumeIsolated {
                 guard let self else { return }
-                let snapshot = Self.snapshot(from: gamepad, timestamp: CACurrentMediaTime())
+                let snapshot = Self.snapshot(from: gamepad, controller: controller, timestamp: CACurrentMediaTime())
                 self.onSnapshot?(id, snapshot)
             }
+        }
+
+        // Motion (gyro / accelerometer): DualSense & DualShock expose `controller.motion`.
+        // Some devices (and some macOS versions) require manual sensor activation.
+        if let motion = controller.motion {
+            if motion.sensorsRequireManualActivation {
+                motion.sensorsActive = true
+            }
+            motion.valueChangedHandler = { [weak self, weak controller] _ in
+                guard let controller else { return }
+                MainActor.assumeIsolated {
+                    guard let self, let gamepad = controller.extendedGamepad else { return }
+                    let snapshot = Self.snapshot(from: gamepad, controller: controller, timestamp: CACurrentMediaTime())
+                    self.onSnapshot?(id, snapshot)
+                }
+            }
+        }
+
+        if let light = controller.light, originalLightColors[id] == nil {
+            originalLightColors[id] = light.color
         }
         if let engine = RumbleEngine(controller: controller) {
             rumbleEngines[id] = engine
         }
+    }
+
+    private func teardown(_ controller: GCController, id: String) {
+        controller.extendedGamepad?.valueChangedHandler = nil
+        if let motion = controller.motion {
+            motion.valueChangedHandler = nil
+            if motion.sensorsRequireManualActivation {
+                motion.sensorsActive = false
+            }
+        }
+        if let original = originalLightColors.removeValue(forKey: id) {
+            controller.light?.color = original
+        }
+        rumbleEngines[id]?.stopAll()
+        rumbleEngines[id] = nil
     }
 
     // MARK: - Rumble
@@ -134,6 +165,77 @@ public final class GameControllerInputProvider: ControllerInputProvider {
         rumbleEngines[deviceID]?.stopAll()
     }
 
+    // MARK: - Adaptive trigger (DualSense)
+
+    @discardableResult
+    public func setAdaptiveTrigger(
+        deviceID: String,
+        side: AdaptiveTriggerSide,
+        effect: AdaptiveTriggerEffect
+    ) -> Bool {
+        guard let controller = controllers[deviceID],
+              let dualSense = controller.extendedGamepad as? GCDualSenseGamepad
+        else { return false }
+
+        let trigger = side == .left ? dualSense.leftTrigger : dualSense.rightTrigger
+        func clamp(_ value: Float) -> Float { min(max(value, 0), 1) }
+
+        switch effect {
+        case .off:
+            trigger.setModeOff()
+        case let .feedback(startPosition, resistiveStrength):
+            trigger.setModeFeedbackWithStartPosition(
+                clamp(startPosition),
+                resistiveStrength: clamp(resistiveStrength)
+            )
+        case let .weapon(startPosition, endPosition, resistiveStrength):
+            let start = clamp(startPosition)
+            guard start < 0.99 else { return false }
+            let end = min(max(clamp(endPosition), start + 0.01), 1)
+            trigger.setModeWeaponWithStartPosition(
+                start,
+                endPosition: end,
+                resistiveStrength: clamp(resistiveStrength)
+            )
+        case let .vibration(startPosition, amplitude, frequency):
+            trigger.setModeVibrationWithStartPosition(
+                clamp(startPosition),
+                amplitude: clamp(amplitude),
+                frequency: clamp(frequency)
+            )
+        case let .slopeFeedback(startPosition, endPosition, startStrength, endStrength):
+            let start = clamp(startPosition)
+            guard start < 0.99 else { return false }
+            let end = min(max(clamp(endPosition), start + 0.01), 1)
+            trigger.setModeSlopeFeedback(
+                startPosition: start,
+                endPosition: end,
+                startStrength: clamp(startStrength),
+                endStrength: clamp(endStrength)
+            )
+        }
+        return true
+    }
+
+    // MARK: - Lightbar
+
+    @discardableResult
+    public func setLightbarColor(deviceID: String, color: LightbarColor?) -> Bool {
+        guard let controller = controllers[deviceID], let light = controller.light else { return false }
+        if let color {
+            light.color = GCColor(
+                red: min(max(color.red, 0), 1),
+                green: min(max(color.green, 0), 1),
+                blue: min(max(color.blue, 0), 1)
+            )
+        } else if let original = originalLightColors[deviceID] {
+            light.color = original
+        } else {
+            light.color = GCColor(red: 0, green: 0, blue: 1)
+        }
+        return true
+    }
+
     // MARK: - Device info
 
     static func id(for controller: GCController) -> String {
@@ -144,12 +246,19 @@ public final class GameControllerInputProvider: ControllerInputProvider {
         let brand = brand(for: controller)
         let gamepad = controller.extendedGamepad
         let xbox = gamepad as? GCXboxGamepad
-        let hasPaddles = xbox?.paddleButton1 != nil
-        let hasShare = xbox?.buttonShare != nil
+        let dualSense = gamepad as? GCDualSenseGamepad
+        let dualShock = gamepad as? GCDualShockGamepad
 
-        let model: ControllerModel = brand == .xbox
-            ? .xbox(hasPaddles: hasPaddles, hasShare: hasShare)
-            : .generic
+        let model: ControllerModel
+        if dualSense != nil {
+            model = .dualSense
+        } else if dualShock != nil {
+            model = .dualShock4
+        } else if brand == .xbox {
+            model = .xbox(hasPaddles: xbox?.paddleButton1 != nil, hasShare: xbox?.buttonShare != nil)
+        } else {
+            model = .generic
+        }
 
         var buttons: Set<ControllerButton> = []
         if let gamepad {
@@ -162,9 +271,10 @@ public final class GameControllerInputProvider: ControllerInputProvider {
         let capabilities = ControllerCapabilities(
             buttons: buttons,
             rumbleLocations: rumbleLocations,
-            hasTouchpad: (controller.extendedGamepad is GCDualSenseGamepad)
-                || (controller.extendedGamepad is GCDualShockGamepad),
-            hasMotion: controller.motion != nil
+            hasTouchpad: dualSense != nil || dualShock != nil,
+            hasMotion: controller.motion != nil,
+            hasAdaptiveTriggers: dualSense != nil,
+            hasLightbar: controller.light != nil
         )
 
         return ControllerDeviceInfo(
@@ -181,10 +291,13 @@ public final class GameControllerInputProvider: ControllerInputProvider {
     }
 
     static func brand(for controller: GCController) -> ControllerBrand {
+        if controller.extendedGamepad is GCDualSenseGamepad || controller.extendedGamepad is GCDualShockGamepad {
+            return .playStation
+        }
         switch controller.productCategory {
-        case GCProductCategoryXboxOne: .xbox
-        case GCProductCategoryDualSense, GCProductCategoryDualShock4: .playStation
-        default: .generic
+        case GCProductCategoryXboxOne: return .xbox
+        case GCProductCategoryDualSense, GCProductCategoryDualShock4: return .playStation
+        default: return .generic
         }
     }
 
@@ -193,8 +306,10 @@ public final class GameControllerInputProvider: ControllerInputProvider {
             .a, .b, .x, .y,
             .dpadUp, .dpadDown, .dpadLeft, .dpadRight,
             .leftShoulder, .rightShoulder,
-            .menu, .view, .home,
         ]
+        buttons.insert(.menu)
+        if gamepad.buttonOptions != nil { buttons.insert(.view) }
+        if gamepad.buttonHome != nil { buttons.insert(.home) }
         if gamepad.leftThumbstickButton != nil { buttons.insert(.leftThumb) }
         if gamepad.rightThumbstickButton != nil { buttons.insert(.rightThumb) }
         if let xbox = gamepad as? GCXboxGamepad {
@@ -203,6 +318,9 @@ public final class GameControllerInputProvider: ControllerInputProvider {
             if xbox.paddleButton2 != nil { buttons.insert(.paddle2) }
             if xbox.paddleButton3 != nil { buttons.insert(.paddle3) }
             if xbox.paddleButton4 != nil { buttons.insert(.paddle4) }
+        }
+        if gamepad is GCDualSenseGamepad || gamepad is GCDualShockGamepad {
+            buttons.insert(.touchpad)
         }
         return buttons
     }
@@ -220,7 +338,11 @@ public final class GameControllerInputProvider: ControllerInputProvider {
 
     // MARK: - Snapshot
 
-    static func snapshot(from gamepad: GCExtendedGamepad, timestamp: TimeInterval) -> ControllerSnapshot {
+    static func snapshot(
+        from gamepad: GCExtendedGamepad,
+        controller: GCController,
+        timestamp: TimeInterval
+    ) -> ControllerSnapshot {
         var buttons: Set<ControllerButton> = []
 
         let elementMap: [(ControllerButton, GCControllerButtonInput?)] = [
@@ -257,13 +379,47 @@ public final class GameControllerInputProvider: ControllerInputProvider {
             }
         }
 
+        // DualSense / DualShock touchpad: click + two finger positions in -1...1.
+        var touchPrimary: SIMD2<Float>?
+        var touchSecondary: SIMD2<Float>?
+        let playStationTouchpad: (button: GCControllerButtonInput, primary: GCControllerDirectionPad, secondary: GCControllerDirectionPad)?
+        if let dualSense = gamepad as? GCDualSenseGamepad {
+            playStationTouchpad = (dualSense.touchpadButton, dualSense.touchpadPrimary, dualSense.touchpadSecondary)
+        } else if let dualShock = gamepad as? GCDualShockGamepad {
+            playStationTouchpad = (dualShock.touchpadButton, dualShock.touchpadPrimary, dualShock.touchpadSecondary)
+        } else {
+            playStationTouchpad = nil
+        }
+        if let pad = playStationTouchpad {
+            if pad.button.isPressed { buttons.insert(.touchpad) }
+            let primary = SIMD2(pad.primary.xAxis.value, pad.primary.yAxis.value)
+            let secondary = SIMD2(pad.secondary.xAxis.value, pad.secondary.yAxis.value)
+            // GameController reports exactly (0, 0) while a finger is not on the surface.
+            if abs(primary.x) > 0.0001 || abs(primary.y) > 0.0001 { touchPrimary = primary }
+            if abs(secondary.x) > 0.0001 || abs(secondary.y) > 0.0001 { touchSecondary = secondary }
+        }
+
+        // Motion: gyro rotation rate (rad/s) and accelerometer (G).
+        var gyro = SIMD3<Float>.zero
+        var accel = SIMD3<Float>.zero
+        if let motion = controller.motion {
+            let rate = motion.rotationRate
+            gyro = SIMD3(Float(rate.x), Float(rate.y), Float(rate.z))
+            let acceleration = motion.acceleration
+            accel = SIMD3(Float(acceleration.x), Float(acceleration.y), Float(acceleration.z))
+        }
+
         return ControllerSnapshot(
             buttons: buttons,
             leftStick: SIMD2(gamepad.leftThumbstick.xAxis.value, gamepad.leftThumbstick.yAxis.value),
             rightStick: SIMD2(gamepad.rightThumbstick.xAxis.value, gamepad.rightThumbstick.yAxis.value),
             leftTrigger: gamepad.leftTrigger.value,
             rightTrigger: gamepad.rightTrigger.value,
-            timestamp: timestamp
+            timestamp: timestamp,
+            touchPrimary: touchPrimary,
+            touchSecondary: touchSecondary,
+            gyro: gyro,
+            accel: accel
         )
     }
 }

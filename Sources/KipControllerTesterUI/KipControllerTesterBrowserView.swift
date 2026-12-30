@@ -122,7 +122,8 @@ struct ConnectedDeviceCard: View {
 
     @ViewBuilder
     private var deviceThumbnail: some View {
-        if device.brand == .xbox, let image = ControllerArt.xsxImage() {
+        let art = ControllerArt.Kind.artwork(for: device.model)
+        if let image = art.image() {
             Image(nsImage: image)
                 .resizable()
                 .interpolation(.high)

@@ -1,10 +1,7 @@
 import Foundation
 
-/// Controller model tier inferred from the runtime GameController capabilities.
-///
-/// GameController does not expose USB VID/PID, so Xbox generations are inferred from
-/// whether `GCXboxGamepad` exposes Share / paddle buttons (see
-/// `docs/xbox-controller-test-scope.md`).
+/// Controller model tier inferred from the runtime GameController profile
+/// (`GCXboxGamepad` / `GCDualSenseGamepad` / `GCDualShockGamepad`).
 public enum ControllerModel: String, Sendable, Codable {
     /// Xbox Series X|S controller (model 1914): Share button, no paddles.
     case xboxSeriesX
@@ -14,6 +11,10 @@ public enum ControllerModel: String, Sendable, Codable {
     case xboxEliteSeries2
     /// Xbox Elite Series 1: paddles, no Share.
     case xboxEliteSeries1
+    /// PlayStation 5 DualSense (haptic triggers, touchpad, motion, lightbar).
+    case dualSense
+    /// PlayStation 4 DualShock 4 (touchpad, motion, lightbar, no adaptive triggers).
+    case dualShock4
     case generic
 
     public var displayName: String {
@@ -22,6 +23,8 @@ public enum ControllerModel: String, Sendable, Codable {
         case .xboxOne: "Xbox One / One S 型"
         case .xboxEliteSeries2: "Xbox Elite 系列 2 型"
         case .xboxEliteSeries1: "Xbox Elite 系列 1 型"
+        case .dualSense: "DualSense 型"
+        case .dualShock4: "DualShock 4 型"
         case .generic: "手柄"
         }
     }

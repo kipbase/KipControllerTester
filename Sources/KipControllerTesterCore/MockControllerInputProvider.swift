@@ -18,12 +18,25 @@ public final class MockControllerInputProvider: ControllerInputProvider {
         public let duration: TimeInterval
     }
 
+    public struct AdaptiveTriggerRequest: Equatable, Sendable {
+        public let deviceID: String
+        public let side: AdaptiveTriggerSide
+        public let effect: AdaptiveTriggerEffect
+    }
+
+    public struct LightbarRequest: Equatable, Sendable {
+        public let deviceID: String
+        public let color: LightbarColor?
+    }
+
     public var devices: [ControllerDeviceInfo]
     public var onDevicesChanged: (([ControllerDeviceInfo]) -> Void)?
     public var onSnapshot: ((String, ControllerSnapshot) -> Void)?
 
     public private(set) var rumbleRequests: [RumbleRequest] = []
     public private(set) var stoppedRumbleLocations: [(deviceID: String, location: ControllerRumbleLocation)] = []
+    public private(set) var adaptiveTriggerRequests: [AdaptiveTriggerRequest] = []
+    public private(set) var lightbarRequests: [LightbarRequest] = []
     public var demoStyle: MockDemoStyle = .none
     private var demoTask: Task<Void, Never>?
 
@@ -59,13 +72,18 @@ public final class MockControllerInputProvider: ControllerInputProvider {
     }
 
     private static func allPressedSnapshot(for device: ControllerDeviceInfo, timestamp: TimeInterval) -> ControllerSnapshot {
-        ControllerSnapshot(
-            buttons: device.capabilities.buttons,
+        let capabilities = device.capabilities
+        return ControllerSnapshot(
+            buttons: capabilities.buttons,
             leftStick: SIMD2(0.55, 0.75),
             rightStick: SIMD2(-0.4, -0.6),
             leftTrigger: 0.62,
             rightTrigger: 0.86,
-            timestamp: timestamp
+            timestamp: timestamp,
+            touchPrimary: capabilities.hasTouchpad ? SIMD2(0.25, 0.15) : nil,
+            touchSecondary: capabilities.hasTouchpad ? SIMD2(-0.30, -0.20) : nil,
+            gyro: capabilities.hasMotion ? SIMD3(0.8, -0.4, 0.2) : .zero,
+            accel: capabilities.hasMotion ? SIMD3(0.10, 0.95, 0.05) : .zero
         )
     }
 
@@ -83,7 +101,19 @@ public final class MockControllerInputProvider: ControllerInputProvider {
             rightStick: right,
             leftTrigger: Float((sin(phase) + 1) / 2),
             rightTrigger: Float((cos(phase * 0.6) + 1) / 2),
-            timestamp: timestamp
+            timestamp: timestamp,
+            touchPrimary: device.capabilities.hasTouchpad
+                ? SIMD2(Float(sin(phase)) * 0.7, Float(cos(phase * 0.8)) * 0.5)
+                : nil,
+            touchSecondary: device.capabilities.hasTouchpad
+                ? SIMD2(Float(cos(phase * 0.5)) * 0.6, Float(sin(phase * 0.9)) * 0.4)
+                : nil,
+            gyro: device.capabilities.hasMotion
+                ? SIMD3(Float(sin(phase) * 1.8), Float(cos(phase * 0.7) * 1.2), Float(sin(phase * 0.4) * 0.6))
+                : .zero,
+            accel: device.capabilities.hasMotion
+                ? SIMD3(Float(cos(phase * 0.6) * 0.6), 0.98, Float(sin(phase) * 0.5))
+                : .zero
         )
     }
 
@@ -121,6 +151,30 @@ public final class MockControllerInputProvider: ControllerInputProvider {
         stoppedRumbleLocations.append((deviceID, location))
     }
 
+    @discardableResult
+    public func setAdaptiveTrigger(
+        deviceID: String,
+        side: AdaptiveTriggerSide,
+        effect: AdaptiveTriggerEffect
+    ) -> Bool {
+        guard let info = devices.first(where: { $0.id == deviceID }),
+              info.capabilities.hasAdaptiveTriggers
+        else { return false }
+        adaptiveTriggerRequests.append(
+            AdaptiveTriggerRequest(deviceID: deviceID, side: side, effect: effect)
+        )
+        return true
+    }
+
+    @discardableResult
+    public func setLightbarColor(deviceID: String, color: LightbarColor?) -> Bool {
+        guard let info = devices.first(where: { $0.id == deviceID }),
+              info.capabilities.hasLightbar
+        else { return false }
+        lightbarRequests.append(LightbarRequest(deviceID: deviceID, color: color))
+        return true
+    }
+
     /// Sample Xbox Series X|S device matching the `xsx.jpg` art, for SwiftUI previews.
     public static func xboxSeriesX(rumbleLocations: Set<ControllerRumbleLocation> = [.whole]) -> MockControllerInputProvider {
         let device = ControllerDeviceInfo(
@@ -134,6 +188,28 @@ public final class MockControllerInputProvider: ControllerInputProvider {
             capabilities: ControllerCapabilities(
                 buttons: ControllerCapabilities.xboxSeriesX.buttons,
                 rumbleLocations: rumbleLocations
+            )
+        )
+        return MockControllerInputProvider(devices: [device])
+    }
+
+    /// Sample DualSense device matching the `dual.jpeg` art, for SwiftUI previews.
+    public static func dualSense(rumbleLocations: Set<ControllerRumbleLocation> = [.whole]) -> MockControllerInputProvider {
+        let device = ControllerDeviceInfo(
+            id: "mock-dualsense",
+            name: "DualSense 无线手柄",
+            vendorName: "DualSense Wireless Controller",
+            brand: .playStation,
+            model: .dualSense,
+            transport: .bluetooth,
+            battery: ControllerBattery(level: 0.64, state: .discharging),
+            capabilities: ControllerCapabilities(
+                buttons: ControllerCapabilities.dualSenseButtons,
+                rumbleLocations: rumbleLocations,
+                hasTouchpad: true,
+                hasMotion: true,
+                hasAdaptiveTriggers: true,
+                hasLightbar: true
             )
         )
         return MockControllerInputProvider(devices: [device])
