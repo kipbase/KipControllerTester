@@ -425,10 +425,18 @@ public final class GameControllerInputProvider: ControllerInputProvider {
 }
 
 /// Drives `CHHapticEngine`s per supported actuator locality for one controller.
+///
+/// Instead of playing a fresh finite pattern on every press (whose duration proved erratic on
+/// Xbox controllers over Bluetooth), each actuator keeps one infinite continuous player around.
+/// A press raises its intensity through a dynamic parameter and a software timer stops it after
+/// the requested duration, so the vibration length is decided by this process, not the haptic
+/// scheduler. This mirrors SDL's macOS rumble implementation.
 @MainActor
 private final class RumbleEngine {
     private var engines: [ControllerRumbleLocation: CHHapticEngine] = [:]
     private var players: [ControllerRumbleLocation: CHHapticPatternPlayer] = [:]
+    private var activeLocations: Set<ControllerRumbleLocation> = []
+    private var stopTasks: [ControllerRumbleLocation: Task<Void, Never>] = [:]
 
     init?(controller: GCController) {
         guard let haptics = controller.haptics else { return nil }
@@ -436,8 +444,6 @@ private final class RumbleEngine {
         for location in locations {
             guard let engine = haptics.createEngine(withLocality: location.locality) else { continue }
             engine.playsHapticsOnly = true
-            // Explicitly keep the engine connected to the controller's actuators while the
-            // tester runs, so a press never pays a cold-start cost mid-pattern.
             engine.isAutoShutdownEnabled = false
             do {
                 try engine.start()
@@ -454,65 +460,116 @@ private final class RumbleEngine {
         let clampedIntensity = min(max(intensity, 0), 1)
         let clampedDuration = max(duration, 0.01)
 
-        stop(location: location)
+        stopTasks[location]?.cancel()
+        guard setIntensity(clampedIntensity, location: location, engine: engine) else { return false }
 
-        // A continuous haptic event without `sustained` decays right after its attack, which
-        // produced short, erratic bursts on Xbox controllers. Mark it sustained with a short
-        // attack/decay so every press is one steady vibration for the full duration.
+        let milliseconds = max(10, Int((clampedDuration * 1000).rounded()))
+        stopTasks[location] = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(milliseconds))
+            guard !Task.isCancelled else { return }
+            self?.stop(location: location)
+        }
+        return true
+    }
+
+    /// Raises or lowers the running player for one actuator. `0` stops it.
+    private func setIntensity(
+        _ intensity: Float,
+        location: ControllerRumbleLocation,
+        engine: CHHapticEngine
+    ) -> Bool {
+        if intensity <= 0.001 {
+            stopPlayer(location: location)
+            return true
+        }
+
+        do {
+            let player = try player(for: location, engine: engine)
+            let parameter = CHHapticDynamicParameter(
+                parameterID: .hapticIntensityControl,
+                value: intensity,
+                relativeTime: 0
+            )
+            try player.sendParameters([parameter], atTime: CHHapticTimeImmediate)
+            if !activeLocations.contains(location) {
+                try player.start(atTime: CHHapticTimeImmediate)
+                activeLocations.insert(location)
+            }
+            return true
+        } catch {
+            // Engine may have been stopped by the system; restart once and rebuild the player.
+            do {
+                try engine.start()
+            } catch {
+                return false
+            }
+            players[location] = nil
+            activeLocations.remove(location)
+            do {
+                let player = try player(for: location, engine: engine)
+                let parameter = CHHapticDynamicParameter(
+                    parameterID: .hapticIntensityControl,
+                    value: intensity,
+                    relativeTime: 0
+                )
+                try player.sendParameters([parameter], atTime: CHHapticTimeImmediate)
+                try player.start(atTime: CHHapticTimeImmediate)
+                activeLocations.insert(location)
+                return true
+            } catch {
+                return false
+            }
+        }
+    }
+
+    private func player(
+        for location: ControllerRumbleLocation,
+        engine: CHHapticEngine
+    ) throws -> CHHapticPatternPlayer {
+        if let existing = players[location] {
+            return existing
+        }
         let parameters = [
-            CHHapticEventParameter(parameterID: .hapticIntensity, value: clampedIntensity),
+            CHHapticEventParameter(parameterID: .hapticIntensity, value: 1.0),
             CHHapticEventParameter(parameterID: .hapticSharpness, value: sharpness(for: location)),
-            CHHapticEventParameter(parameterID: .sustained, value: 1.0),
-            CHHapticEventParameter(parameterID: .attackTime, value: 0.02),
-            CHHapticEventParameter(parameterID: .decayTime, value: Float(min(0.08, clampedDuration / 2))),
         ]
-        guard let pattern = try? CHHapticPattern(
+        let pattern = try CHHapticPattern(
             events: [
                 CHHapticEvent(
                     eventType: .hapticContinuous,
                     parameters: parameters,
                     relativeTime: 0,
-                    duration: clampedDuration
+                    duration: TimeInterval(GCHapticDurationInfinite)
                 )
             ],
             parameters: []
-        ) else { return false }
-
-        if start(pattern: pattern, on: engine, location: location) {
-            return true
-        }
-        // Engine may have been stopped by the system; restart once and retry.
-        do {
-            try engine.start()
-            return start(pattern: pattern, on: engine, location: location)
-        } catch {
-            return false
-        }
+        )
+        let created = try engine.makePlayer(with: pattern)
+        players[location] = created
+        return created
     }
 
-    private func start(
-        pattern: CHHapticPattern,
-        on engine: CHHapticEngine,
-        location: ControllerRumbleLocation
-    ) -> Bool {
-        do {
-            let player = try engine.makePlayer(with: pattern)
-            try player.start(atTime: CHHapticTimeImmediate)
-            players[location] = player
-            return true
-        } catch {
-            return false
+    private func stopPlayer(location: ControllerRumbleLocation) {
+        guard activeLocations.contains(location) else { return }
+        if let player = players[location] {
+            try? player.stop(atTime: CHHapticTimeImmediate)
         }
+        activeLocations.remove(location)
     }
 
     func stop(location: ControllerRumbleLocation) {
-        try? players[location]?.stop(atTime: CHHapticTimeImmediate)
-        players[location] = nil
+        stopTasks[location]?.cancel()
+        stopTasks[location] = nil
+        stopPlayer(location: location)
     }
 
     func stopAll() {
-        for location in Array(players.keys) {
-            stop(location: location)
+        for location in Array(stopTasks.keys) {
+            stopTasks[location]?.cancel()
+        }
+        stopTasks.removeAll()
+        for location in Array(activeLocations) {
+            stopPlayer(location: location)
         }
     }
 
