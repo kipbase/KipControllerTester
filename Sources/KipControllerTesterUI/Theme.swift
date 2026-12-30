@@ -20,4 +20,8 @@ public enum KipTheme {
     /// Restrained cool accent used for progress fills and stick markers.
     public static let accent = Color(red: 0.66, green: 0.73, blue: 0.82)
     public static let controlFill = Color.white.opacity(0.08)
+
+    /// Green highlight for pressed buttons on the controller artwork. Reads clearly on both
+    /// the white DualSense shell and the dark Xbox shell.
+    public static let pressedHighlight = Color(red: 0.18, green: 0.84, blue: 0.48)
 }
