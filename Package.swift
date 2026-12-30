@@ -18,7 +18,8 @@ let package = Package(
         .target(
             name: "KipControllerTesterUI",
             dependencies: ["KipControllerTesterCore"],
-            path: "Sources/KipControllerTesterUI"
+            path: "Sources/KipControllerTesterUI",
+            resources: [.process("Resources")]
         ),
         .testTarget(
             name: "KipControllerTesterCoreTests",
