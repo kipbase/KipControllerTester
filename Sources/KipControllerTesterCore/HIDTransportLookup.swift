@@ -46,6 +46,21 @@ enum HIDTransportLookup {
             }
         }
 
+        // Third-party multi-mode pads often report generic GameController categories. Use the
+        // GameController profile class as the next best clue before giving up.
+        if controller.extendedGamepad is GCDualSenseGamepad,
+           let match = candidates.first(where: { $0.product.lowercased().contains("dualsense") }) {
+            return match
+        }
+        if controller.extendedGamepad is GCDualShockGamepad,
+           let match = candidates.first(where: { $0.product.lowercased().contains("dualshock") }) {
+            return match
+        }
+        if controller.extendedGamepad is GCXboxGamepad,
+           let match = candidates.first(where: { $0.product.lowercased().contains("xbox") }) {
+            return match
+        }
+
         let hint = names.joined(separator: " ")
         let hintedVendor: Int?
         if hint.contains("xbox") || hint.contains("microsoft") {

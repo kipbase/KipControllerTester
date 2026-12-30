@@ -296,6 +296,9 @@ public final class GameControllerInputProvider: ControllerInputProvider {
         if controller.extendedGamepad is GCDualSenseGamepad || controller.extendedGamepad is GCDualShockGamepad {
             return .playStation
         }
+        if controller.extendedGamepad is GCXboxGamepad {
+            return .xbox
+        }
         if let hid {
             switch hid.vendorID {
             case 0x045E: return .xbox

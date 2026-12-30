@@ -117,6 +117,12 @@ struct ArtworkCard: View {
                     .font(.system(size: 13))
                     .foregroundStyle(KipTheme.textSecondary)
                     .padding(.top, 6)
+                if device.model == .generic {
+                    Text("未识别的型号，按通用手柄布局测试，仅显示 macOS 暴露的能力")
+                        .font(.system(size: 11))
+                        .foregroundStyle(KipTheme.textTertiary)
+                        .padding(.top, 5)
+                }
 
                 Spacer(minLength: 10)
 
