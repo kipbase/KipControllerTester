@@ -463,43 +463,20 @@ struct SwitchTriggerPad: View {
     }
 }
 
-/// Traced from the reference artwork: a nearly flat top, sloping left shoulder and rounded base.
+/// Horizontal pill: fully rounded outer end, softly rounded inner end, symmetric top-to-bottom.
 struct SwitchTriggerSilhouette: Shape {
     let isLeft: Bool
 
     func path(in rect: CGRect) -> Path {
-        func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
-            CGPoint(
-                x: rect.minX + (isLeft ? x : 1 - x) * rect.width,
-                y: rect.minY + y * rect.height
-            )
-        }
-
-        var path = Path()
-        path.move(to: point(0, 0.80))
-        path.addCurve(
-            to: point(0.46, 0),
-            control1: point(0.02, 0.40),
-            control2: point(0.18, 0.03)
-        )
-        path.addLine(to: point(0.90, 0))
-        path.addCurve(
-            to: point(1, 0.12),
-            control1: point(0.975, 0),
-            control2: point(1, 0.045)
-        )
-        path.addLine(to: point(1, 0.86))
-        path.addQuadCurve(
-            to: point(0.88, 1),
-            control: point(1, 0.97)
-        )
-        path.addLine(to: point(0.12, 1))
-        path.addQuadCurve(
-            to: point(0, 0.88),
-            control: point(0, 0.97)
-        )
-        path.closeSubpath()
-        return path
+        let outer = rect.height / 2
+        let inner = rect.height * 0.14
+        return UnevenRoundedRectangle(
+            topLeadingRadius: isLeft ? outer : inner,
+            bottomLeadingRadius: isLeft ? outer : inner,
+            bottomTrailingRadius: isLeft ? inner : outer,
+            topTrailingRadius: isLeft ? inner : outer,
+            style: .continuous
+        ).path(in: rect)
     }
 }
 
