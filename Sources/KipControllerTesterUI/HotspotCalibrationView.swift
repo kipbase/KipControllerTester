@@ -56,6 +56,7 @@ public struct HotspotCalibrationView: View {
     @State private var dragOrigin: ButtonHotspot?
     @State private var resizeOrigin: ButtonHotspot?
     @State private var statusMessage = ""
+    @State private var keyMonitor: Any?
 
     private var saveURL: URL {
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
@@ -82,7 +83,16 @@ public struct HotspotCalibrationView: View {
         }
         .preferredColorScheme(.dark)
         .frame(minWidth: 1120, minHeight: 760)
-        .onAppear { loadSaved() }
+        .onAppear {
+            loadSaved()
+            installKeyMonitor()
+        }
+        .onDisappear {
+            if let keyMonitor {
+                NSEvent.removeMonitor(keyMonitor)
+            }
+            keyMonitor = nil
+        }
     }
 
     private var spots: [ButtonHotspot] {
@@ -168,7 +178,7 @@ public struct HotspotCalibrationView: View {
                 Text("操作")
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(KipTheme.textPrimary)
-                Text("1. 在列表或图上点选要调的按键\n2. 拖动框子移动位置\n3. 拖动框子右下角绿色圆点调整大小\n4. 两个手柄都调好后点“保存对齐结果”")
+                Text("1. 在列表或图上点选要调的按键\n2. 拖动框子移动位置\n3. 拖动框子右下角绿色圆点调整大小\n4. 方向键微调 1 像素，Shift + 方向键一次 10 像素\n5. 两个手柄都调好后点“保存对齐结果”")
                     .font(.system(size: 12))
                     .foregroundStyle(KipTheme.textSecondary)
                     .lineSpacing(3)
@@ -337,8 +347,7 @@ public struct HotspotCalibrationView: View {
             .onEnded { _ in resizeOrigin = nil }
     }
 
-    private func moved(_ spot: ButtonHotspot, dx: CGFloat, dy: CGFloat) -> ButtonHotspot {
-        switch spot.kind {
+    private func moved(_ spot: ButtonHotspot, dx: CGFloat, dy: CGFloat) -> ButtonHotspot {        switch spot.kind {
         case let .circle(x, y, r):
             ButtonHotspot(
                 button: spot.button,
@@ -350,6 +359,40 @@ public struct HotspotCalibrationView: View {
                 kind: .roundedRect(x: min(max(x + dx, 0), 1), y: min(max(y + dy, 0), 1), w: w, h: h)
             )
         }
+    }
+
+    // MARK: - Keyboard nudging
+
+    private func installKeyMonitor() {
+        guard keyMonitor == nil else { return }
+        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+            guard flags.intersection([.command, .control, .option]).isEmpty else { return event }
+            let step: CGFloat = flags.contains(.shift) ? 10 : 1
+            switch event.keyCode {
+            case 123:
+                nudge(dx: -step, dy: 0)
+                return nil
+            case 124:
+                nudge(dx: step, dy: 0)
+                return nil
+            case 125:
+                nudge(dx: 0, dy: step)
+                return nil
+            case 126:
+                nudge(dx: 0, dy: -step)
+                return nil
+            default:
+                return event
+            }
+        }
+    }
+
+    /// Moves the selected hotspot by whole artwork pixels (normalized to the source image).
+    private func nudge(dx: CGFloat, dy: CGFloat) {
+        guard let spot = selectedSpot else { return }
+        let pixels = art.kind.pixelSize
+        updateSpot(moved(spot, dx: dx / pixels.width, dy: dy / pixels.height))
     }
 
     private func updateSpot(_ spot: ButtonHotspot) {

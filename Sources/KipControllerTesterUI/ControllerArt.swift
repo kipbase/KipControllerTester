@@ -23,6 +23,14 @@ enum ControllerArt {
             }
         }
 
+        /// Pixel dimensions of the bundled artwork; used for pixel-level calibration nudges.
+        var pixelSize: CGSize {
+            switch self {
+            case .xboxSeriesX: CGSize(width: 962, height: 670)
+            case .dualSense: CGSize(width: 1013, height: 671)
+            }
+        }
+
         var hotspots: [ButtonHotspot] {
             switch self {
             case .xboxSeriesX: ControllerArt.xsxHotspots
