@@ -552,28 +552,15 @@ struct RumbleCard: View {
                     .frame(maxWidth: .infinity, alignment: .center)
                     .padding(.vertical, 12)
             } else {
-                LazyVGrid(
-                    columns: [
-                        GridItem(.flexible(), spacing: 12),
-                        GridItem(.flexible(), spacing: 12),
-                    ],
-                    spacing: 12
-                ) {
-                    ForEach(orderedLocations, id: \.self) { location in
-                        Button {
-                            onTrigger(location)
-                        } label: {
-                            HStack(spacing: 7) {
-                                Image(systemName: "waveform")
-                                    .font(.system(size: 12, weight: .medium))
-                                Text(title(for: location))
-                                    .font(.system(size: 13, weight: .medium))
+                VStack(spacing: 12) {
+                    let items = orderedLocations
+                    ForEach(Array(stride(from: 0, to: items.count, by: 2)), id: \.self) { index in
+                        HStack(spacing: 12) {
+                            rumbleButton(for: items[index])
+                            if index + 1 < items.count {
+                                rumbleButton(for: items[index + 1])
                             }
-                            .foregroundStyle(KipTheme.textPrimary)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 8)
                         }
-                        .buttonStyle(RumbleButtonStyle())
                     }
                 }
 
@@ -586,6 +573,26 @@ struct RumbleCard: View {
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
         .testerCard()
+    }
+
+    private func rumbleButton(for location: ControllerRumbleLocation) -> some View {
+        Button {
+            onTrigger(location)
+        } label: {
+            HStack(spacing: 7) {
+                Image(systemName: "waveform")
+                    .font(.system(size: 12, weight: .medium))
+                Text(title(for: location))
+                    .font(.system(size: 13, weight: .medium))
+                    .lineLimit(1)
+            }
+            .foregroundStyle(KipTheme.textPrimary)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 8)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(RumbleButtonStyle())
+        .frame(maxWidth: .infinity)
     }
 
     private var hint: String {
