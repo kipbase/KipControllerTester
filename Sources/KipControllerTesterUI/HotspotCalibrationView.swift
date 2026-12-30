@@ -838,17 +838,16 @@ public struct HotspotCalibrationView: View {
         guard let data = try? Data(contentsOf: saveURL),
               let export = try? JSONDecoder().decode(CalibrationExport.self, from: data)
         else { return }
-        // Older files never stored polygon contours; keep the freshly traced defaults for those
-        // irregular buttons so stale placeholder shapes don't overwrite them.
+        // Older files still contain polygon contours from the retired contour editor; ignore
+        // those entries and keep the rounded-rectangle defaults so they can be tuned with
+        // corner radius + rotation instead.
         func accept(_ saved: [HotspotDTO], over defaults: [ButtonHotspot]) -> [ButtonHotspot] {
             let loaded = saved.compactMap(Self.spot(from:))
             guard !loaded.isEmpty else { return defaults }
             var merged = defaults
             for spot in loaded {
                 guard let index = merged.firstIndex(where: { $0.button == spot.button }) else { continue }
-                // Older files never stored polygon contours; keep the freshly traced defaults for
-                // those irregular buttons so stale placeholder shapes don't overwrite them.
-                if export.revision == nil, case .polygon = defaults[index].kind { continue }
+                if case .polygon = spot.kind { continue }
                 merged[index] = spot
             }
             return merged
