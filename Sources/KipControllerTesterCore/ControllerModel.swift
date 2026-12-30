@@ -15,6 +15,8 @@ public enum ControllerModel: String, Sendable, Codable {
     case dualSense
     /// PlayStation 4 DualShock 4 (touchpad, motion, lightbar, no adaptive triggers).
     case dualShock4
+    /// Nintendo Switch Pro Controller.
+    case switchPro
     case generic
 
     public var displayName: String {
@@ -25,6 +27,7 @@ public enum ControllerModel: String, Sendable, Codable {
         case .xboxEliteSeries1: "Xbox Elite 系列 1 型"
         case .dualSense: "DualSense 型"
         case .dualShock4: "DualShock 4 型"
+        case .switchPro: "Switch Pro 型"
         case .generic: "手柄"
         }
     }

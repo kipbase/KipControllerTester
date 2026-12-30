@@ -28,6 +28,12 @@ struct KipControllerTesterApp: App {
             )
             mock.demoStyle = demoStyle(for: mockMode)
             return mock
+        case "switch", "switch-all", "switch-animated":
+            let mock = MockControllerInputProvider.switchPro(
+                rumbleLocations: [.whole, .leftHandle, .rightHandle]
+            )
+            mock.demoStyle = demoStyle(for: mockMode)
+            return mock
         case "both":
             let xbox = MockControllerInputProvider.xboxSeriesX(
                 rumbleLocations: [.whole, .leftHandle, .rightHandle]

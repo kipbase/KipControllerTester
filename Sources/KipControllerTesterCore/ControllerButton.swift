@@ -77,7 +77,7 @@ extension ControllerButton {
             case .menu: "+"
             case .view: "−"
             case .home: "Home"
-            case .share: "Capture"
+            case .share: "截图"
             default: genericLabel
             }
         case .generic:

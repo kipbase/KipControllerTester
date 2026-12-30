@@ -129,4 +129,14 @@ public struct ControllerCapabilities: Equatable, Sendable {
         hasAdaptiveTriggers: true,
         hasLightbar: true
     )
+    /// Switch Pro buttons exposed by `GCExtendedGamepad`: face buttons, d-pad, L/R, L3/R3,
+    /// Minus (options), Plus (menu), Home, and Capture when reported as the Share button.
+    public static let switchProButtons: Set<ControllerButton> = [
+        .a, .b, .x, .y,
+        .dpadUp, .dpadDown, .dpadLeft, .dpadRight,
+        .leftShoulder, .rightShoulder,
+        .leftThumb, .rightThumb,
+        .menu, .view, .home, .share,
+    ]
+
 }

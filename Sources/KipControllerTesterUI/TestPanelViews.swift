@@ -152,6 +152,7 @@ struct ArtworkCard: View {
         let vendor: String = switch device.brand {
         case .xbox: "Microsoft"
         case .playStation: "Sony"
+        case .switch: "Nintendo"
         default: device.vendorName ?? device.brand.displayName
         }
         return "\(vendor) · \(device.transport.displayName)"

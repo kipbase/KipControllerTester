@@ -9,6 +9,7 @@ public struct HotspotCalibrationView: View {
     private enum ArtChoice: String, CaseIterable, Identifiable {
         case dualSense
         case xbox
+        case switchPro
 
         var id: String { rawValue }
 
@@ -16,6 +17,7 @@ public struct HotspotCalibrationView: View {
             switch self {
             case .dualSense: "DualSense"
             case .xbox: "Xbox"
+            case .switchPro: "Switch Pro"
             }
         }
 
@@ -23,6 +25,7 @@ public struct HotspotCalibrationView: View {
             switch self {
             case .dualSense: .dualSense
             case .xbox: .xboxSeriesX
+            case .switchPro: .switchPro
             }
         }
 
@@ -30,6 +33,7 @@ public struct HotspotCalibrationView: View {
             switch self {
             case .dualSense: .playStation
             case .xbox: .xbox
+            case .switchPro: .switch
             }
         }
     }
@@ -47,11 +51,13 @@ public struct HotspotCalibrationView: View {
     private struct CalibrationExport: Codable {
         var dualSense: [HotspotDTO]
         var xboxSeriesX: [HotspotDTO]
+        var switchPro: [HotspotDTO]?
     }
 
     @State private var art: ArtChoice = .dualSense
     @State private var dualSpots: [ButtonHotspot] = ControllerArt.dualSenseHotspots
     @State private var xboxSpots: [ButtonHotspot] = ControllerArt.xsxHotspots
+    @State private var switchSpots: [ButtonHotspot] = ControllerArt.switchProHotspots
     @State private var selected: ControllerButton? = .touchpad
     @State private var dragOrigin: ButtonHotspot?
     @State private var resizeOrigin: ButtonHotspot?
@@ -96,7 +102,11 @@ public struct HotspotCalibrationView: View {
     }
 
     private var spots: [ButtonHotspot] {
-        art == .dualSense ? dualSpots : xboxSpots
+        switch art {
+        case .dualSense: dualSpots
+        case .xbox: xboxSpots
+        case .switchPro: switchSpots
+        }
     }
 
     private var selectedSpot: ButtonHotspot? {
@@ -173,6 +183,14 @@ public struct HotspotCalibrationView: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
+            .onChange(of: art) { _, newArt in
+                let list: [ButtonHotspot] = switch newArt {
+                case .dualSense: dualSpots
+                case .xbox: xboxSpots
+                case .switchPro: switchSpots
+                }
+                selected = list.first?.button
+            }
 
             VStack(alignment: .leading, spacing: 6) {
                 Text("操作")
@@ -347,7 +365,8 @@ public struct HotspotCalibrationView: View {
             .onEnded { _ in resizeOrigin = nil }
     }
 
-    private func moved(_ spot: ButtonHotspot, dx: CGFloat, dy: CGFloat) -> ButtonHotspot {        switch spot.kind {
+    private func moved(_ spot: ButtonHotspot, dx: CGFloat, dy: CGFloat) -> ButtonHotspot {
+        switch spot.kind {
         case let .circle(x, y, r):
             ButtonHotspot(
                 button: spot.button,
@@ -396,20 +415,30 @@ public struct HotspotCalibrationView: View {
     }
 
     private func updateSpot(_ spot: ButtonHotspot) {
-        if art == .dualSense {
+        switch art {
+        case .dualSense:
             if let index = dualSpots.firstIndex(where: { $0.button == spot.button }) {
                 dualSpots[index] = spot
             }
-        } else if let index = xboxSpots.firstIndex(where: { $0.button == spot.button }) {
-            xboxSpots[index] = spot
+        case .xbox:
+            if let index = xboxSpots.firstIndex(where: { $0.button == spot.button }) {
+                xboxSpots[index] = spot
+            }
+        case .switchPro:
+            if let index = switchSpots.firstIndex(where: { $0.button == spot.button }) {
+                switchSpots[index] = spot
+            }
         }
     }
 
     private func resetCurrentArt() {
-        if art == .dualSense {
+        switch art {
+        case .dualSense:
             dualSpots = ControllerArt.dualSenseHotspots
-        } else {
+        case .xbox:
             xboxSpots = ControllerArt.xsxHotspots
+        case .switchPro:
+            switchSpots = ControllerArt.switchProHotspots
         }
         statusMessage = "已恢复当前手柄的默认坐标"
     }
@@ -458,7 +487,8 @@ public struct HotspotCalibrationView: View {
     private func save() {
         let export = CalibrationExport(
             dualSense: dualSpots.map(Self.dto(for:)),
-            xboxSeriesX: xboxSpots.map(Self.dto(for:))
+            xboxSeriesX: xboxSpots.map(Self.dto(for:)),
+            switchPro: switchSpots.map(Self.dto(for:))
         )
         do {
             let directory = saveURL.deletingLastPathComponent()
@@ -481,6 +511,10 @@ public struct HotspotCalibrationView: View {
         let loadedXbox = export.xboxSeriesX.compactMap(Self.spot(from:))
         if !loadedDual.isEmpty { dualSpots = loadedDual }
         if !loadedXbox.isEmpty { xboxSpots = loadedXbox }
+        if let savedSwitch = export.switchPro {
+            let loadedSwitch = savedSwitch.compactMap(Self.spot(from:))
+            if !loadedSwitch.isEmpty { switchSpots = loadedSwitch }
+        }
         statusMessage = "已载入上次保存的坐标"
     }
 }

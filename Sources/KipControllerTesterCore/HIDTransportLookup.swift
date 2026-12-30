@@ -2,11 +2,20 @@ import Foundation
 import GameController
 import IOKit.hid
 
-/// Resolves a `GCController`'s link type (Bluetooth vs USB) from IOKit HID metadata.
+/// Basic IOKit HID facts for a connected controller.
+struct HIDControllerIdentity: Sendable {
+    let vendorID: Int
+    let productID: Int
+    let product: String
+    let transport: ControllerTransport
+}
+
+/// Resolves a `GCController`'s link type (Bluetooth vs USB) and vendor/product IDs from IOKit
+/// HID metadata.
 ///
-/// GameController's `GCController` has no transport property, but the underlying HID device
-/// exposes `kIOHIDTransportKey`. We list HID devices for the major controller vendors and
-/// match by product category, falling back to vendor match when there is a single candidate.
+/// GameController's `GCController` has no transport or VID/PID properties, but the underlying
+/// HID device exposes them. We list HID devices for the major controller vendors and match by
+/// product name/category, falling back to vendor hints and single-device matches.
 enum HIDTransportLookup {
     private static let vendorIDs: [Int] = [
         0x045E, // Microsoft (Xbox)
@@ -16,49 +25,91 @@ enum HIDTransportLookup {
         0x28DE, // Valve
     ]
 
+    static func identity(for controller: GCController) -> HIDControllerIdentity? {
+        let candidates = connectedDevices()
+        guard !candidates.isEmpty else { return nil }
+
+        let names = [controller.productCategory, controller.vendorName ?? ""]
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+            .filter { !$0.isEmpty }
+
+        for candidate in candidates {
+            let product = candidate.product.lowercased()
+            if names.contains(product) {
+                return candidate
+            }
+        }
+        for candidate in candidates {
+            let product = candidate.product.lowercased()
+            if names.contains(where: { product.contains($0) || $0.contains(product) }) {
+                return candidate
+            }
+        }
+
+        let hint = names.joined(separator: " ")
+        let hintedVendor: Int?
+        if hint.contains("xbox") || hint.contains("microsoft") {
+            hintedVendor = 0x045E
+        } else if hint.contains("dualsense") || hint.contains("dualshock")
+            || hint.contains("playstation") || hint.contains("sony") {
+            hintedVendor = 0x054C
+        } else if hint.contains("nintendo") || hint.contains("switch")
+            || hint.contains("pro controller") || hint.contains("joy-con") {
+            hintedVendor = 0x057E
+        } else {
+            hintedVendor = nil
+        }
+
+        if let hintedVendor, let match = candidates.first(where: { $0.vendorID == hintedVendor }) {
+            return match
+        }
+        return candidates.count == 1 ? candidates.first : nil
+    }
+
     static func transport(for controller: GCController, brand: ControllerBrand) -> ControllerTransport {
+        if let identity = identity(for: controller) {
+            return identity.transport
+        }
+        // Fallback: scan for a device from the brand's vendor.
+        let brandVendor: Int? = switch brand {
+        case .xbox: 0x045E
+        case .playStation: 0x054C
+        case .switch: 0x057E
+        case .generic: nil
+        }
+        guard let brandVendor else { return .unknown }
+        return connectedDevices().first(where: { $0.vendorID == brandVendor })?.transport ?? .unknown
+    }
+
+    private static func connectedDevices() -> [HIDControllerIdentity] {
         let manager = IOHIDManagerCreate(kCFAllocatorDefault, IOOptionBits(kIOHIDOptionsTypeNone))
-        let matching: [[String: Any]] = vendorIDs.map { [kIOHIDVendorIDKey as String: $0] }
-        IOHIDManagerSetDeviceMatchingMultiple(manager, matching as CFArray)
+        IOHIDManagerSetDeviceMatching(manager, nil)
         guard IOHIDManagerOpen(manager, IOOptionBits(kIOHIDOptionsTypeNone)) == kIOReturnSuccess else {
-            return .unknown
+            return []
         }
         defer { IOHIDManagerClose(manager, IOOptionBits(kIOHIDOptionsTypeNone)) }
 
         guard let devices = IOHIDManagerCopyDevices(manager) as? Set<IOHIDDevice> else {
-            return .unknown
+            return []
         }
+        return devices.compactMap { device in
+            let vendorID = (IOHIDDeviceGetProperty(device, kIOHIDVendorIDKey as CFString) as? Int) ?? 0
+            let usagePage = (IOHIDDeviceGetProperty(device, kIOHIDPrimaryUsagePageKey as CFString) as? Int) ?? 0
+            let usage = (IOHIDDeviceGetProperty(device, kIOHIDPrimaryUsageKey as CFString) as? Int) ?? 0
+            let isGamepad = usagePage == 0x01 && (usage == 0x04 || usage == 0x05)
+            guard vendorIDs.contains(vendorID) || isGamepad else { return nil }
 
-        let category = controller.productCategory.lowercased()
-        var vendorFallback: ControllerTransport?
-
-        for device in devices {
-            let product = (IOHIDDeviceGetProperty(device, kIOHIDProductKey as CFString) as? String ?? "").lowercased()
             let rawTransport = IOHIDDeviceGetProperty(device, kIOHIDTransportKey as CFString) as? String ?? ""
-            let resolved = map(rawTransport)
-            guard resolved != .unknown else { continue }
-
-            if !category.isEmpty, product == category {
-                return resolved
-            }
-
-            if vendorFallback == nil {
-                let vendorID = (IOHIDDeviceGetProperty(device, kIOHIDVendorIDKey as CFString) as? Int) ?? 0
-                if vendorMatches(vendorID: vendorID, brand: brand) {
-                    vendorFallback = resolved
-                }
-            }
-        }
-
-        return vendorFallback ?? .unknown
-    }
-
-    private static func vendorMatches(vendorID: Int, brand: ControllerBrand) -> Bool {
-        switch brand {
-        case .xbox: vendorID == 0x045E
-        case .playStation: vendorID == 0x054C
-        case .switch: vendorID == 0x057E
-        case .generic: true
+            let transport = map(rawTransport)
+            guard transport != .unknown else { return nil }
+            let productID = (IOHIDDeviceGetProperty(device, kIOHIDProductIDKey as CFString) as? Int) ?? 0
+            let product = IOHIDDeviceGetProperty(device, kIOHIDProductKey as CFString) as? String ?? ""
+            return HIDControllerIdentity(
+                vendorID: vendorID,
+                productID: productID,
+                product: product,
+                transport: transport
+            )
         }
     }
 

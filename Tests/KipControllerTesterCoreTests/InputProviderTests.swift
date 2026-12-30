@@ -128,3 +128,25 @@ struct DualSenseTests {
         #expect(snapshot.accel == SIMD3(0, 1, 0))
     }
 }
+
+
+struct SwitchProTests {
+    @Test func labelsAndCapabilities() {
+        #expect(ControllerModel.switchPro.displayName == "Switch Pro 型")
+        #expect(ControllerButton.share.label(for: .switch) == "截图")
+        #expect(ControllerButton.home.label(for: .switch) == "Home")
+        #expect(ControllerCapabilities.switchProButtons.contains(.share))
+        #expect(ControllerCapabilities.switchProButtons.contains(.home))
+        #expect(!ControllerCapabilities.switchProButtons.contains(.touchpad))
+    }
+
+    @MainActor
+    @Test func mockProvider() {
+        let mock = MockControllerInputProvider.switchPro(rumbleLocations: [.whole, .leftHandle])
+        let device = mock.devices[0]
+        #expect(device.brand == .switch)
+        #expect(device.model == .switchPro)
+        #expect(device.transport == .bluetooth)
+        #expect(device.capabilities.rumbleLocations.contains(.leftHandle))
+    }
+}

@@ -214,4 +214,26 @@ public final class MockControllerInputProvider: ControllerInputProvider {
         )
         return MockControllerInputProvider(devices: [device])
     }
+    /// Sample Switch Pro Controller matching the `nspro.jpeg` art, for SwiftUI previews.
+    public static func switchPro(rumbleLocations: Set<ControllerRumbleLocation> = [.whole]) -> MockControllerInputProvider {
+        let device = ControllerDeviceInfo(
+            id: "mock-switchpro",
+            name: "Nintendo Switch Pro 手柄",
+            vendorName: "Pro Controller",
+            brand: .switch,
+            model: .switchPro,
+            transport: .bluetooth,
+            battery: ControllerBattery(level: 0.78, state: .discharging),
+            capabilities: ControllerCapabilities(
+                buttons: ControllerCapabilities.switchProButtons,
+                rumbleLocations: rumbleLocations,
+                hasTouchpad: false,
+                hasMotion: true,
+                hasAdaptiveTriggers: false,
+                hasLightbar: false
+            )
+        )
+        return MockControllerInputProvider(devices: [device])
+    }
+
 }

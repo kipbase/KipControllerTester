@@ -7,12 +7,14 @@ enum ControllerArt {
     enum Kind {
         case xboxSeriesX
         case dualSense
+        case switchPro
 
         @MainActor
         func image() -> NSImage? {
             switch self {
             case .xboxSeriesX: ControllerArt.xsxImage()
             case .dualSense: ControllerArt.dualSenseImage()
+            case .switchPro: ControllerArt.switchProImage()
             }
         }
 
@@ -20,6 +22,7 @@ enum ControllerArt {
             switch self {
             case .xboxSeriesX: ControllerArt.xsxAspectRatio
             case .dualSense: ControllerArt.dualSenseAspectRatio
+            case .switchPro: ControllerArt.switchProAspectRatio
             }
         }
 
@@ -28,6 +31,7 @@ enum ControllerArt {
             switch self {
             case .xboxSeriesX: CGSize(width: 962, height: 670)
             case .dualSense: CGSize(width: 1013, height: 671)
+            case .switchPro: CGSize(width: 952, height: 663)
             }
         }
 
@@ -35,6 +39,7 @@ enum ControllerArt {
             switch self {
             case .xboxSeriesX: ControllerArt.xsxHotspots
             case .dualSense: ControllerArt.dualSenseHotspots
+            case .switchPro: ControllerArt.switchProHotspots
             }
         }
 
@@ -42,6 +47,7 @@ enum ControllerArt {
         static func artwork(for model: ControllerModel) -> Kind {
             switch model {
             case .dualSense, .dualShock4: .dualSense
+            case .switchPro: .switchPro
             default: .xboxSeriesX
             }
         }
@@ -55,6 +61,11 @@ enum ControllerArt {
     @MainActor
     static func dualSenseImage() -> NSImage? {
         loadImage(named: "dualsense-controller")
+    }
+
+    @MainActor
+    static func switchProImage() -> NSImage? {
+        loadImage(named: "switch-pro-controller")
     }
 
     @MainActor
@@ -116,6 +127,29 @@ enum ControllerArt {
         // L1 / R1 bumpers (visible top edge)
         .init(button: .leftShoulder, kind: .roundedRect(x: 0.192, y: 0.042, w: 0.150, h: 0.070)),
         .init(button: .rightShoulder, kind: .roundedRect(x: 0.806, y: 0.042, w: 0.150, h: 0.070)),
+    ]
+
+    static let switchProAspectRatio: CGFloat = 952.0 / 663.0
+
+    /// Hotspot coordinates measured on the 952×663 Switch Pro art. Switch face letters are
+    /// position-mapped: bottom B → `.a`, right A → `.b`, left Y → `.x`, top X → `.y`.
+    static let switchProHotspots: [ButtonHotspot] = [
+        .init(button: .leftThumb, kind: .circle(x: 0.227, y: 0.310, r: 0.070)),
+        .init(button: .rightThumb, kind: .circle(x: 0.637, y: 0.520, r: 0.070)),
+        .init(button: .dpadUp, kind: .circle(x: 0.345, y: 0.438, r: 0.033)),
+        .init(button: .dpadDown, kind: .circle(x: 0.345, y: 0.590, r: 0.033)),
+        .init(button: .dpadLeft, kind: .circle(x: 0.295, y: 0.515, r: 0.033)),
+        .init(button: .dpadRight, kind: .circle(x: 0.395, y: 0.515, r: 0.033)),
+        .init(button: .y, kind: .circle(x: 0.758, y: 0.216, r: 0.036)),
+        .init(button: .x, kind: .circle(x: 0.681, y: 0.312, r: 0.036)),
+        .init(button: .b, kind: .circle(x: 0.836, y: 0.312, r: 0.036)),
+        .init(button: .a, kind: .circle(x: 0.758, y: 0.408, r: 0.036)),
+        .init(button: .view, kind: .circle(x: 0.375, y: 0.193, r: 0.027)),
+        .init(button: .menu, kind: .circle(x: 0.625, y: 0.193, r: 0.027)),
+        .init(button: .home, kind: .circle(x: 0.566, y: 0.305, r: 0.036)),
+        .init(button: .share, kind: .roundedRect(x: 0.425, y: 0.310, w: 0.050, h: 0.065)),
+        .init(button: .leftShoulder, kind: .roundedRect(x: 0.225, y: 0.042, w: 0.200, h: 0.075)),
+        .init(button: .rightShoulder, kind: .roundedRect(x: 0.775, y: 0.042, w: 0.200, h: 0.075)),
     ]
 }
 

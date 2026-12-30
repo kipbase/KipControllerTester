@@ -243,7 +243,8 @@ public final class GameControllerInputProvider: ControllerInputProvider {
     }
 
     static func deviceInfo(for controller: GCController) -> ControllerDeviceInfo {
-        let brand = brand(for: controller)
+        let hid = HIDTransportLookup.identity(for: controller)
+        let brand = brand(for: controller, hid: hid)
         let gamepad = controller.extendedGamepad
         let xbox = gamepad as? GCXboxGamepad
         let dualSense = gamepad as? GCDualSenseGamepad
@@ -254,6 +255,8 @@ public final class GameControllerInputProvider: ControllerInputProvider {
             model = .dualSense
         } else if dualShock != nil {
             model = .dualShock4
+        } else if brand == .switch || hid?.vendorID == 0x057E {
+            model = .switchPro
         } else if brand == .xbox {
             model = .xbox(hasPaddles: xbox?.paddleButton1 != nil, hasShare: xbox?.buttonShare != nil)
         } else {
@@ -262,7 +265,7 @@ public final class GameControllerInputProvider: ControllerInputProvider {
 
         var buttons: Set<ControllerButton> = []
         if let gamepad {
-            buttons = availableButtons(for: gamepad)
+            buttons = availableButtons(for: gamepad, controller: controller)
         }
 
         let rumbleLocations: Set<ControllerRumbleLocation> = controller.haptics
@@ -283,24 +286,39 @@ public final class GameControllerInputProvider: ControllerInputProvider {
             vendorName: controller.vendorName,
             brand: brand,
             model: model,
-            transport: HIDTransportLookup.transport(for: controller, brand: brand),
+            transport: hid?.transport ?? HIDTransportLookup.transport(for: controller, brand: brand),
             battery: battery(for: controller),
             capabilities: capabilities
         )
     }
 
-    static func brand(for controller: GCController) -> ControllerBrand {
+    static func brand(for controller: GCController, hid: HIDControllerIdentity? = nil) -> ControllerBrand {
         if controller.extendedGamepad is GCDualSenseGamepad || controller.extendedGamepad is GCDualShockGamepad {
             return .playStation
         }
-        switch controller.productCategory {
-        case GCProductCategoryXboxOne: return .xbox
-        case GCProductCategoryDualSense, GCProductCategoryDualShock4: return .playStation
-        default: return .generic
+        if hid?.vendorID == 0x057E {
+            return .switch
         }
+        let category = controller.productCategory.lowercased()
+        let vendor = (controller.vendorName ?? "").lowercased()
+        if category == GCProductCategoryXboxOne.lowercased()
+            || category.contains("xbox") || vendor.contains("microsoft") {
+            return .xbox
+        }
+        if category == GCProductCategoryDualSense.lowercased()
+            || category == GCProductCategoryDualShock4.lowercased()
+            || category.contains("dualsense") || category.contains("dualshock")
+            || vendor.contains("sony") || vendor.contains("playstation") {
+            return .playStation
+        }
+        if category.contains("switch") || category.contains("pro controller")
+            || category.contains("joy-con") || vendor.contains("nintendo") {
+            return .switch
+        }
+        return .generic
     }
 
-    static func availableButtons(for gamepad: GCExtendedGamepad) -> Set<ControllerButton> {
+    static func availableButtons(for gamepad: GCExtendedGamepad, controller: GCController? = nil) -> Set<ControllerButton> {
         var buttons: Set<ControllerButton> = [
             .a, .b, .x, .y,
             .dpadUp, .dpadDown, .dpadLeft, .dpadRight,
@@ -311,6 +329,9 @@ public final class GameControllerInputProvider: ControllerInputProvider {
         if gamepad.buttonHome != nil { buttons.insert(.home) }
         if gamepad.leftThumbstickButton != nil { buttons.insert(.leftThumb) }
         if gamepad.rightThumbstickButton != nil { buttons.insert(.rightThumb) }
+        if controller?.physicalInputProfile.buttons[GCInputButtonShare] != nil {
+            buttons.insert(.share)
+        }
         if let xbox = gamepad as? GCXboxGamepad {
             if xbox.buttonShare != nil { buttons.insert(.share) }
             if xbox.paddleButton1 != nil { buttons.insert(.paddle1) }
@@ -363,6 +384,10 @@ public final class GameControllerInputProvider: ControllerInputProvider {
         ]
         for (button, input) in elementMap where input?.isPressed == true {
             buttons.insert(button)
+        }
+
+        if controller.physicalInputProfile.buttons[GCInputButtonShare]?.isPressed == true {
+            buttons.insert(.share)
         }
 
         if let xbox = gamepad as? GCXboxGamepad {
