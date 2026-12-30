@@ -907,8 +907,11 @@ public struct HotspotCalibrationView: View {
             var merged = defaults
             for spot in loaded {
                 guard let index = merged.firstIndex(where: { $0.button == spot.button }) else { continue }
-                if case .polygon = spot.kind {
-                    guard case .polygon = defaults[index].kind, (export.revision ?? 0) >= 3 else { continue }
+                if case let .polygon(savedPoints) = spot.kind {
+                    guard case let .polygon(defaultPoints) = defaults[index].kind,
+                          savedPoints.count == defaultPoints.count,
+                          (export.revision ?? 0) >= 3
+                    else { continue }
                 } else if case .polygon = defaults[index].kind {
                     // A newly traced polygon replaces an older rounded-rectangle calibration for
                     // the same button.
