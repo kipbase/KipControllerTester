@@ -12,7 +12,7 @@ public enum ControllerBrand: String, CaseIterable, Sendable, Codable {
         case .xbox: "XBOX"
         case .playStation: "PlayStation"
         case .switch: "Switch"
-        case .generic: "其他"
+        case .generic: CoreL10n.t("其他", "Other")
         }
     }
 }

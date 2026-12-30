@@ -5,12 +5,14 @@ import KipControllerTesterCore
 /// no platform tabs and no controller list — only the test panel.
 public struct KipControllerTesterPanelView: View {
     @State private var model: ControllerTesterModel
+    private let settings = AppSettings.shared
 
     public init(provider: any ControllerInputProvider, deviceID: String) {
         _model = State(initialValue: ControllerTesterModel(provider: provider, fixedDeviceID: deviceID))
     }
 
     public var body: some View {
+        let _ = settings.language
         ZStack {
             AppBackground()
             if model.selectedDevice != nil {
@@ -21,7 +23,6 @@ public struct KipControllerTesterPanelView: View {
                     .padding(24)
             }
         }
-        .preferredColorScheme(.dark)
         .frame(minWidth: 960, minHeight: 640)
         .onAppear { model.start() }
         .onDisappear { model.stop() }
@@ -34,10 +35,10 @@ private struct DisconnectedStateView: View {
             Image(systemName: "gamecontroller")
                 .font(.system(size: 42))
                 .foregroundStyle(KipTheme.textTertiary)
-            Text("手柄已断开")
+            Text(L10n.t("手柄已断开", "Controller disconnected"))
                 .font(.system(size: 17, weight: .medium))
                 .foregroundStyle(KipTheme.textPrimary)
-            Text("重新连接后会自动恢复测试")
+            Text(L10n.t("重新连接后会自动恢复测试", "Testing will resume automatically when it reconnects"))
                 .font(.system(size: 12.5))
                 .foregroundStyle(KipTheme.textSecondary)
         }

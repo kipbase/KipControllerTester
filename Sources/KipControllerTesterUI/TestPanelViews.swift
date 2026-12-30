@@ -109,7 +109,7 @@ struct ArtworkCard: View {
     var body: some View {
         VStack(spacing: 0) {
             if let device {
-                Text(device.name)
+                Text(localizedDeviceName(device.name))
                     .font(.system(size: 26, weight: .semibold))
                     .foregroundStyle(KipTheme.textPrimary)
                     .padding(.top, 10)
@@ -118,7 +118,7 @@ struct ArtworkCard: View {
                     .foregroundStyle(KipTheme.textSecondary)
                     .padding(.top, 6)
                 if device.model == .generic {
-                    Text("未识别的型号，按通用手柄布局测试，仅显示 macOS 暴露的能力")
+                    Text(L10n.t("未识别的型号，按通用手柄布局测试，仅显示 macOS 暴露的能力", "Unrecognized model. Testing with the generic layout and only the capabilities macOS exposes."))
                         .font(.system(size: 11))
                         .foregroundStyle(KipTheme.textTertiary)
                         .padding(.top, 5)
@@ -141,10 +141,10 @@ struct ArtworkCard: View {
                     Image(systemName: "gamecontroller")
                         .font(.system(size: 42, weight: .regular))
                         .foregroundStyle(KipTheme.textTertiary)
-                    Text("未检测到手柄")
+                    Text(L10n.t("未检测到手柄", "No controller detected"))
                         .font(.system(size: 17, weight: .medium))
                         .foregroundStyle(KipTheme.textPrimary)
-                    Text("请通过蓝牙或 USB 连接手柄")
+                    Text(L10n.t("请通过蓝牙或 USB 连接手柄", "Connect a controller over Bluetooth or USB"))
                         .font(.system(size: 12.5))
                         .foregroundStyle(KipTheme.textSecondary)
                 }
@@ -288,16 +288,16 @@ struct SticksCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            CardHeader(title: "摇杆", helpText: "显示左右摇杆的原始位置，范围 -1.00 ~ +1.00。")
+            CardHeader(title: L10n.t("摇杆", "Sticks"), helpText: L10n.t("显示左右摇杆的原始位置，范围 -1.00 ~ +1.00。", "Shows raw left and right stick positions, range -1.00 to +1.00."))
             HStack(spacing: 16) {
                 StickPadView(
-                    title: "左摇杆",
+                    title: L10n.t("左摇杆", "Left Stick"),
                     value: snapshot.leftStick,
                     isPressed: snapshot.buttons.contains(.leftThumb),
                     pressLabel: ControllerButton.leftThumb.label(for: brand)
                 )
                 StickPadView(
-                    title: "右摇杆",
+                    title: L10n.t("右摇杆", "Right Stick"),
                     value: snapshot.rightStick,
                     isPressed: snapshot.buttons.contains(.rightThumb),
                     pressLabel: ControllerButton.rightThumb.label(for: brand)
@@ -328,7 +328,7 @@ struct StickPadView: View {
                 .font(.system(size: 11))
                 .monospacedDigit()
                 .foregroundStyle(KipTheme.textSecondary)
-            Text(isPressed ? "\(pressLabel) 按下" : "\(pressLabel) 未按下")
+            Text(isPressed ? L10n.t("\(pressLabel) 按下", "\(pressLabel) Pressed") : L10n.t("\(pressLabel) 未按下", "\(pressLabel) Released"))
                 .font(.system(size: 10.5))
                 .foregroundStyle(isPressed ? KipTheme.accent : KipTheme.textTertiary)
         }
@@ -350,20 +350,20 @@ struct StickPadGraphic: View {
 
             ZStack {
                 Circle()
-                    .fill(Color.white.opacity(0.035))
+                    .fill(KipTheme.diagramFill)
                 Circle()
-                    .strokeBorder(Color.white.opacity(0.10), lineWidth: 1)
+                    .strokeBorder(KipTheme.diagramStroke, lineWidth: 1)
                 Circle()
-                    .stroke(Color.white.opacity(0.055), lineWidth: 1)
+                    .stroke(KipTheme.diagramGrid, lineWidth: 1)
                     .frame(width: side * 0.66, height: side * 0.66)
                 Circle()
-                    .stroke(Color.white.opacity(0.045), lineWidth: 1)
+                    .stroke(KipTheme.diagramGrid.opacity(0.8), lineWidth: 1)
                     .frame(width: side * 0.33, height: side * 0.33)
                 Path { path in
                     path.move(to: center)
                     path.addLine(to: marker)
                 }
-                .stroke(Color.white.opacity(0.22), lineWidth: 1.2)
+                .stroke(KipTheme.diagramLine, lineWidth: 1.2)
                 Circle()
                     .fill(KipTheme.accent)
                     .frame(width: side * 0.09, height: side * 0.09)
@@ -386,10 +386,10 @@ struct TriggersCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             CardHeader(
-                title: "扳机",
+                title: L10n.t("扳机", "Triggers"),
                 helpText: brand == .switch
-                    ? "显示 ZL / ZR 是否按下。"
-                    : "显示 \(brand.triggerLabel(left: true)) / \(brand.triggerLabel(left: false)) 的模拟行程，0% ~ 100%。"
+                    ? L10n.t("显示 ZL / ZR 是否按下。", "Shows whether ZL / ZR is pressed.")
+                    : L10n.t("显示 \(brand.triggerLabel(left: true)) / \(brand.triggerLabel(left: false)) 的模拟行程，0% ~ 100%。", "Shows analog travel for \(brand.triggerLabel(left: true)) / \(brand.triggerLabel(left: false)), 0% to 100%.")
             )
             if brand == .switch {
                 SwitchTriggerPair(
@@ -535,18 +535,18 @@ struct RumbleCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             CardHeader(
-                title: "震动测试",
-                helpText: "按手柄在 macOS 上暴露的震动执行器测试，支持独立握柄马达时会分别显示左 / 右马达。"
+                title: L10n.t("震动测试", "Rumble Test"),
+                helpText: L10n.t("按手柄在 macOS 上暴露的震动执行器测试，支持独立握柄马达时会分别显示左 / 右马达。", "Tests the haptic actuators exposed by macOS. Separate left and right handle motors appear when available.")
             )
 
             if !hasDevice {
-                Text("连接手柄后可测试震动")
+                Text(L10n.t("连接手柄后可测试震动", "Connect a controller to test rumble"))
                     .font(.system(size: 12))
                     .foregroundStyle(KipTheme.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .center)
                     .padding(.vertical, 12)
             } else if orderedLocations.isEmpty {
-                Text("当前连接未提供震动能力")
+                Text(L10n.t("当前连接未提供震动能力", "This connection does not expose rumble"))
                     .font(.system(size: 12))
                     .foregroundStyle(KipTheme.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .center)
@@ -591,21 +591,21 @@ struct RumbleCard: View {
     private var hint: String {
         let hasIndependentHandles = locations.contains(.leftHandle) && locations.contains(.rightHandle)
         if hasIndependentHandles {
-            return "点击测试马达震动"
+            return L10n.t("点击测试马达震动", "Click to test the motor")
         }
         if orderedLocations.count == 1 && locations.contains(.whole) {
-            return "当前连接未暴露独立左右马达，仅支持整体震动"
+            return L10n.t("当前连接未暴露独立左右马达，仅支持整体震动", "This connection does not expose separate left/right motors; only whole-body rumble is available.")
         }
-        return "点击测试马达震动"
+        return L10n.t("点击测试马达震动", "Click to test the motor")
     }
 
     private func title(for location: ControllerRumbleLocation) -> String {
         switch location {
-        case .leftHandle: "左马达"
-        case .rightHandle: "右马达"
-        case .leftTrigger: "左扳机"
-        case .rightTrigger: "右扳机"
-        case .whole: "整体震动"
+        case .leftHandle: L10n.t("左马达", "Left Motor")
+        case .rightHandle: L10n.t("右马达", "Right Motor")
+        case .leftTrigger: L10n.t("左扳机", "Left Trigger")
+        case .rightTrigger: L10n.t("右扳机", "Right Trigger")
+        case .whole: L10n.t("整体震动", "Whole-Body Rumble")
         }
     }
 }
@@ -615,12 +615,12 @@ struct RumbleButtonStyle: ButtonStyle {
         configuration.label
             .background(
                 RoundedRectangle(cornerRadius: 11, style: .continuous)
-                    .fill(configuration.isPressed ? Color.white.opacity(0.16) : KipTheme.controlFill)
+                    .fill(configuration.isPressed ? KipTheme.pressedFill : KipTheme.controlFill)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 11, style: .continuous)
                     .strokeBorder(
-                        configuration.isPressed ? Color.white.opacity(0.32) : KipTheme.cardStroke,
+                        configuration.isPressed ? KipTheme.pressedStroke : KipTheme.cardStroke,
                         lineWidth: 1
                     )
             )
@@ -638,11 +638,11 @@ struct FooterStatsView: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            StatItem(icon: "waveform.path.ecg", text: "轮询率 \(rateText)")
+            StatItem(icon: "waveform.path.ecg", text: L10n.t("轮询率 \(rateText)", "Polling \(rateText)"))
             statDivider
-            StatItem(icon: "gamecontroller", text: "按键 \(pressedCount)/\(totalButtons)")
+            StatItem(icon: "gamecontroller", text: L10n.t("按键 \(pressedCount)/\(totalButtons)", "Buttons \(pressedCount)/\(totalButtons)"))
             statDivider
-            StatItem(icon: batterySymbol, text: "电量 \(batteryText)")
+            StatItem(icon: batterySymbol, text: L10n.t("电量 \(batteryText)", "Battery \(batteryText)"))
         }
         .padding(.vertical, 14)
         .frame(maxWidth: .infinity)

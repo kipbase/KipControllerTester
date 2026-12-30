@@ -1,26 +1,112 @@
 import Observation
 import SwiftUI
 
-/// Colors for the locked calm dark Liquid Glass design
-/// (see `docs/design/ui-mockup-calm.png`). Keep every color here; don't hard-code
-/// colors in individual views.
+/// Adaptive Liquid Glass colors for both dark and light appearances.
+/// Dynamic NSColors resolve from the window's effective NSAppearance, so switching
+/// System / Light / Dark refreshes every view immediately. Keep colors here.
 public enum KipTheme {
-    public static let backgroundTop = Color(red: 0.19, green: 0.195, blue: 0.205)
-    public static let backgroundBottom = Color(red: 0.105, green: 0.108, blue: 0.115)
+    private static func adaptive(
+        light: NSColor,
+        dark: NSColor
+    ) -> Color {
+        Color(nsColor: NSColor(name: nil) { appearance in
+            appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light
+        })
+    }
 
-    public static let cardFill = Color.white.opacity(0.055)
-    public static let cardStroke = Color.white.opacity(0.085)
-    public static let raisedFill = Color.white.opacity(0.09)
-    public static let raisedStroke = Color.white.opacity(0.22)
+    private static func rgba(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat, _ a: CGFloat) -> NSColor {
+        NSColor(srgbRed: r, green: g, blue: b, alpha: a)
+    }
+
+    public static let backgroundTop = adaptive(
+        light: rgba(0.965, 0.973, 0.988, 1),
+        dark: rgba(0.19, 0.195, 0.205, 1)
+    )
+    public static let backgroundBottom = adaptive(
+        light: rgba(0.905, 0.925, 0.955, 1),
+        dark: rgba(0.105, 0.108, 0.115, 1)
+    )
+
+    public static let cardFill = adaptive(
+        light: rgba(1, 1, 1, 0.68),
+        dark: NSColor.white.withAlphaComponent(0.055)
+    )
+    public static let cardStroke = adaptive(
+        light: NSColor.black.withAlphaComponent(0.09),
+        dark: NSColor.white.withAlphaComponent(0.085)
+    )
+    public static let raisedFill = adaptive(
+        light: rgba(1, 1, 1, 0.92),
+        dark: NSColor.white.withAlphaComponent(0.09)
+    )
+    public static let raisedStroke = adaptive(
+        light: NSColor.black.withAlphaComponent(0.16),
+        dark: NSColor.white.withAlphaComponent(0.22)
+    )
     public static let cardCornerRadius: CGFloat = 16
 
-    public static let textPrimary = Color.white.opacity(0.92)
-    public static let textSecondary = Color.white.opacity(0.56)
-    public static let textTertiary = Color.white.opacity(0.34)
+    public static let textPrimary = adaptive(
+        light: rgba(0.07, 0.09, 0.13, 0.90),
+        dark: NSColor.white.withAlphaComponent(0.92)
+    )
+    public static let textSecondary = adaptive(
+        light: rgba(0.09, 0.11, 0.16, 0.58),
+        dark: NSColor.white.withAlphaComponent(0.56)
+    )
+    public static let textTertiary = adaptive(
+        light: rgba(0.11, 0.13, 0.18, 0.38),
+        dark: NSColor.white.withAlphaComponent(0.34)
+    )
 
     /// Restrained cool accent used for progress fills and stick markers.
-    public static let accent = Color(red: 0.66, green: 0.73, blue: 0.82)
-    public static let controlFill = Color.white.opacity(0.08)
+    public static let accent = adaptive(
+        light: rgba(0.24, 0.37, 0.55, 1),
+        dark: rgba(0.66, 0.73, 0.82, 1)
+    )
+    public static let controlFill = adaptive(
+        light: NSColor.black.withAlphaComponent(0.055),
+        dark: NSColor.white.withAlphaComponent(0.08)
+    )
+    public static let subtleFill = adaptive(
+        light: NSColor.black.withAlphaComponent(0.035),
+        dark: NSColor.white.withAlphaComponent(0.03)
+    )
+    public static let diagramFill = adaptive(
+        light: NSColor.black.withAlphaComponent(0.025),
+        dark: NSColor.white.withAlphaComponent(0.035)
+    )
+    public static let diagramStroke = adaptive(
+        light: NSColor.black.withAlphaComponent(0.12),
+        dark: NSColor.white.withAlphaComponent(0.10)
+    )
+    public static let diagramGrid = adaptive(
+        light: NSColor.black.withAlphaComponent(0.075),
+        dark: NSColor.white.withAlphaComponent(0.055)
+    )
+    public static let diagramLine = adaptive(
+        light: NSColor.black.withAlphaComponent(0.24),
+        dark: NSColor.white.withAlphaComponent(0.22)
+    )
+    public static let pressedFill = adaptive(
+        light: NSColor.black.withAlphaComponent(0.10),
+        dark: NSColor.white.withAlphaComponent(0.16)
+    )
+    public static let pressedStroke = adaptive(
+        light: NSColor.black.withAlphaComponent(0.24),
+        dark: NSColor.white.withAlphaComponent(0.32)
+    )
+    public static let selectionRing = adaptive(
+        light: NSColor.black.withAlphaComponent(0.55),
+        dark: NSColor.white.withAlphaComponent(0.92)
+    )
+    public static let calibrationOutline = adaptive(
+        light: NSColor.black.withAlphaComponent(0.48),
+        dark: NSColor.white.withAlphaComponent(0.55)
+    )
+    public static let swatchStroke = adaptive(
+        light: NSColor.black.withAlphaComponent(0.24),
+        dark: NSColor.white.withAlphaComponent(0.25)
+    )
 
     /// Default highlight for pressed buttons on the controller artwork.
     public static let pressedHighlight = HighlightColor.electricBlue.color
@@ -38,11 +124,11 @@ public enum HighlightColor: String, CaseIterable, Identifiable, Sendable {
 
     public var title: String {
         switch self {
-        case .electricBlue: "电光青蓝"
-        case .teal: "湖水青"
-        case .green: "荧光绿"
-        case .amber: "琥珀橙"
-        case .violet: "亮紫"
+        case .electricBlue: L10n.t("电光青蓝", "Electric Blue")
+        case .teal: L10n.t("湖水青", "Lake Teal")
+        case .green: L10n.t("荧光绿", "Neon Green")
+        case .amber: L10n.t("琥珀橙", "Amber")
+        case .violet: L10n.t("亮紫", "Violet")
         }
     }
 

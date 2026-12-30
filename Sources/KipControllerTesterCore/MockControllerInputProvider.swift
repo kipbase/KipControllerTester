@@ -183,7 +183,7 @@ public final class MockControllerInputProvider: ControllerInputProvider {
     public static func xboxSeriesX(rumbleLocations: Set<ControllerRumbleLocation> = [.whole]) -> MockControllerInputProvider {
         let device = ControllerDeviceInfo(
             id: "mock-xsx",
-            name: "Xbox 无线手柄",
+            name: CoreL10n.t("Xbox 无线手柄", "Xbox Wireless Controller"),
             vendorName: "Xbox Wireless Controller",
             brand: .xbox,
             model: .xboxSeriesX,
@@ -201,7 +201,7 @@ public final class MockControllerInputProvider: ControllerInputProvider {
     public static func dualSense(rumbleLocations: Set<ControllerRumbleLocation> = [.whole]) -> MockControllerInputProvider {
         let device = ControllerDeviceInfo(
             id: "mock-dualsense",
-            name: "DualSense 无线手柄",
+            name: CoreL10n.t("DualSense 无线手柄", "DualSense Wireless Controller"),
             vendorName: "DualSense Wireless Controller",
             brand: .playStation,
             model: .dualSense,
@@ -222,7 +222,7 @@ public final class MockControllerInputProvider: ControllerInputProvider {
     public static func switchPro(rumbleLocations: Set<ControllerRumbleLocation> = [.whole]) -> MockControllerInputProvider {
         let device = ControllerDeviceInfo(
             id: "mock-switchpro",
-            name: "Nintendo Switch Pro 手柄",
+            name: CoreL10n.t("Nintendo Switch Pro 手柄", "Nintendo Switch Pro Controller"),
             vendorName: "Pro Controller",
             brand: .switch,
             model: .switchPro,

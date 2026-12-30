@@ -11,21 +11,21 @@ struct AdaptiveTriggerCard: View {
 
         var title: String {
             switch self {
-            case .off: "关闭"
-            case .feedback: "恒压"
-            case .weapon: "武器"
-            case .vibration: "震动"
-            case .slope: "斜坡"
+            case .off: L10n.t("关闭", "Off")
+            case .feedback: L10n.t("恒压", "Feedback")
+            case .weapon: L10n.t("武器", "Weapon")
+            case .vibration: L10n.t("震动", "Vibration")
+            case .slope: L10n.t("斜坡", "Slope")
             }
         }
 
         var hint: String {
             switch self {
-            case .off: "选择 L2 或 R2 与效果后，拉动该扳机感受阻力"
-            case .feedback: "越过起始位置后持续提供恒定阻力"
-            case .weapon: "在起始到结束位置之间提供阻力，越过结束位置后突然释放"
-            case .vibration: "越过起始位置后扳机持续震动"
-            case .slope: "从起始位置开始阻力逐渐增强"
+            case .off: L10n.t("选择 L2 或 R2 与效果后，拉动该扳机感受阻力", "Pick L2 or R2 and an effect, then pull that trigger to feel resistance.")
+            case .feedback: L10n.t("越过起始位置后持续提供恒定阻力", "Provides constant resistance after the start position.")
+            case .weapon: L10n.t("在起始到结束位置之间提供阻力，越过结束位置后突然释放", "Resists between start and end positions, then releases suddenly past the end.")
+            case .vibration: L10n.t("越过起始位置后扳机持续震动", "Vibrates continuously after the start position.")
+            case .slope: L10n.t("从起始位置开始阻力逐渐增强", "Resistance increases gradually from the start position.")
             }
         }
     }
@@ -41,11 +41,11 @@ struct AdaptiveTriggerCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             CardHeader(
-                title: "自适应扳机",
-                helpText: "通过 GCDualSenseAdaptiveTrigger 给 L2 / R2 设置阻力效果，切换手柄或退出应用时会关闭。"
+                title: L10n.t("自适应扳机", "Adaptive Triggers"),
+                helpText: L10n.t("通过 GCDualSenseAdaptiveTrigger 给 L2 / R2 设置阻力效果，切换手柄或退出应用时会关闭。", "Applies resistance to L2 / R2 with GCDualSenseAdaptiveTrigger. Turned off when switching controllers or quitting.")
             )
 
-            Picker("扳机", selection: $side) {
+            Picker(L10n.t("扳机", "Trigger"), selection: $side) {
                 Text(brand.triggerLabel(left: true)).tag(AdaptiveTriggerSide.left)
                 Text(brand.triggerLabel(left: false)).tag(AdaptiveTriggerSide.right)
             }
@@ -86,8 +86,8 @@ struct AdaptiveTriggerCard: View {
             }
 
             VStack(spacing: 8) {
-                TriggerParameterSlider(title: "起始位置", value: $startPosition) { applyCurrent() }
-                TriggerParameterSlider(title: "强度", value: $strength) { applyCurrent() }
+                TriggerParameterSlider(title: L10n.t("起始位置", "Start"), value: $startPosition) { applyCurrent() }
+                TriggerParameterSlider(title: L10n.t("强度", "Strength"), value: $strength) { applyCurrent() }
             }
 
             Text(mode.hint)
@@ -181,10 +181,10 @@ struct TouchpadCard: View {
             HStack(spacing: 8) {
                 CardHeader(
                     title: ControllerButton.touchpad.label(for: brand),
-                    helpText: "显示触摸板两指位置（归一化 -1.00 ~ +1.00）与按下状态。"
+                    helpText: L10n.t("显示触摸板两指位置（归一化 -1.00 ~ +1.00）与按下状态。", "Shows both touch positions (normalized -1.00 to +1.00) and press state.")
                 )
                 Spacer()
-                Text(isPressed ? "按下" : "未按下")
+                Text(isPressed ? L10n.t("按下", "Pressed") : L10n.t("未按下", "Released"))
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(isPressed ? KipTheme.accent : KipTheme.textTertiary)
             }
@@ -198,12 +198,12 @@ struct TouchpadCard: View {
             .frame(maxWidth: .infinity)
 
             VStack(alignment: .leading, spacing: 4) {
-                TouchCoordinateRow(title: "手指 1", value: snapshot.touchPrimary, tint: KipTheme.accent)
-                TouchCoordinateRow(title: "手指 2", value: snapshot.touchSecondary, tint: Color.white.opacity(0.6))
+                TouchCoordinateRow(title: L10n.t("手指 1", "Finger 1"), value: snapshot.touchPrimary, tint: KipTheme.accent)
+                TouchCoordinateRow(title: L10n.t("手指 2", "Finger 2"), value: snapshot.touchSecondary, tint: KipTheme.textSecondary)
             }
 
             if showsMuteNote {
-                Text("Mute 静音键与麦克风指示灯未被 macOS GameController 暴露，暂无法检测；PS 键可能被系统占用。")
+                Text(L10n.t("Mute 静音键与麦克风指示灯未被 macOS GameController 暴露，暂无法检测；PS 键可能被系统占用。", "The Mute button and microphone LED are not exposed by macOS GameController; the PS button may be reserved by the system."))
                     .font(.system(size: 10.5))
                     .foregroundStyle(KipTheme.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -232,7 +232,7 @@ private struct TouchpadPreview: View {
                         lineWidth: isPressed ? 1.5 : 1
                     )
                 if let secondary {
-                    touchDot(color: Color.white.opacity(0.55), diameter: 10)
+                    touchDot(color: KipTheme.textSecondary.opacity(0.8), diameter: 10)
                         .position(point(for: secondary, in: size))
                 }
                 if let primary {
@@ -279,7 +279,7 @@ private struct TouchCoordinateRow: View {
                     .monospacedDigit()
                     .foregroundStyle(KipTheme.textPrimary)
             } else {
-                Text("未触碰")
+                Text(L10n.t("未触碰", "Not Touched"))
                     .font(.system(size: 11.5))
                     .foregroundStyle(KipTheme.textTertiary)
             }
@@ -297,12 +297,12 @@ struct MotionCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             CardHeader(
-                title: "体感",
-                helpText: "陀螺仪显示三轴角速度（°/s），加速度计显示三轴加速度（g）。"
+                title: L10n.t("体感", "Motion"),
+                helpText: L10n.t("陀螺仪显示三轴角速度（°/s），加速度计显示三轴加速度（g）。", "Gyroscope shows three-axis angular velocity (°/s); accelerometer shows three-axis acceleration (g).")
             )
             HStack(alignment: .top, spacing: 16) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("陀螺仪 °/s")
+                    Text(L10n.t("陀螺仪 °/s", "Gyroscope °/s"))
                         .font(.system(size: 11))
                         .foregroundStyle(KipTheme.textSecondary)
                     MotionAxisBar(axis: "X", value: snapshot.gyro.x * 57.29578, range: 400, fractionDigits: 0)
@@ -312,7 +312,7 @@ struct MotionCard: View {
                 .frame(maxWidth: .infinity)
 
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("加速度 g")
+                    Text(L10n.t("加速度 g", "Accelerometer g"))
                         .font(.system(size: 11))
                         .foregroundStyle(KipTheme.textSecondary)
                     MotionAxisBar(axis: "X", value: snapshot.accel.x, range: 2, fractionDigits: 2)
@@ -321,7 +321,7 @@ struct MotionCard: View {
                 }
                 .frame(maxWidth: .infinity)
             }
-            Text("旋转或倾斜手柄查看读数变化")
+            Text(L10n.t("旋转或倾斜手柄查看读数变化", "Rotate or tilt the controller to see the readings change"))
                 .font(.system(size: 10.5))
                 .foregroundStyle(KipTheme.textTertiary)
         }
@@ -377,26 +377,26 @@ struct LightbarCard: View {
 
     @State private var selected: LightbarColor?
 
-    private static let swatches: [(name: String, color: LightbarColor)] = [
-        ("白", LightbarColor(red: 1.0, green: 1.0, blue: 1.0)),
-        ("蓝", LightbarColor(red: 0.15, green: 0.42, blue: 1.0)),
-        ("青", LightbarColor(red: 0.10, green: 0.85, blue: 0.90)),
-        ("绿", LightbarColor(red: 0.18, green: 0.85, blue: 0.35)),
-        ("黄", LightbarColor(red: 1.0, green: 0.82, blue: 0.20)),
-        ("红", LightbarColor(red: 1.0, green: 0.20, blue: 0.22)),
-        ("紫", LightbarColor(red: 0.62, green: 0.30, blue: 1.0)),
-        ("熄灭", LightbarColor(red: 0, green: 0, blue: 0)),
+    private static let swatches: [(zh: String, en: String, color: LightbarColor)] = [
+        ("白", "White", LightbarColor(red: 1.0, green: 1.0, blue: 1.0)),
+        ("蓝", "Blue", LightbarColor(red: 0.15, green: 0.42, blue: 1.0)),
+        ("青", "Cyan", LightbarColor(red: 0.10, green: 0.85, blue: 0.90)),
+        ("绿", "Green", LightbarColor(red: 0.18, green: 0.85, blue: 0.35)),
+        ("黄", "Yellow", LightbarColor(red: 1.0, green: 0.82, blue: 0.20)),
+        ("红", "Red", LightbarColor(red: 1.0, green: 0.20, blue: 0.22)),
+        ("紫", "Purple", LightbarColor(red: 0.62, green: 0.30, blue: 1.0)),
+        ("熄灭", "Off", LightbarColor(red: 0, green: 0, blue: 0)),
     ]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             CardHeader(
-                title: "灯条颜色",
-                helpText: "通过 GCDeviceLight 设置灯条颜色；退出测试或断开手柄时恢复连接时的颜色。"
+                title: L10n.t("灯条颜色", "Lightbar Color"),
+                helpText: L10n.t("通过 GCDeviceLight 设置灯条颜色；退出测试或断开手柄时恢复连接时的颜色。", "Sets the lightbar color through GCDeviceLight. Restored when testing ends or the controller disconnects.")
             )
 
             HStack(spacing: 8) {
-                ForEach(Self.swatches, id: \.name) { item in
+                ForEach(Self.swatches, id: \.zh) { item in
                     Button {
                         selected = item.color
                         model.setLightbarColor(item.color)
@@ -411,17 +411,17 @@ struct LightbarCard: View {
                             .overlay(
                                 Circle()
                                     .strokeBorder(
-                                        selected == item.color ? KipTheme.accent : Color.white.opacity(0.25),
+                                        selected == item.color ? KipTheme.accent : KipTheme.swatchStroke,
                                         lineWidth: selected == item.color ? 2 : 1
                                     )
                             )
                             .contentShape(Circle())
                     }
                     .buttonStyle(.plain)
-                    .help(item.name)
+                    .help(L10n.t(item.zh, item.en))
                 }
                 Spacer(minLength: 4)
-                Button("默认") {
+                Button(L10n.t("默认", "Default")) {
                     selected = nil
                     model.setLightbarColor(nil)
                 }

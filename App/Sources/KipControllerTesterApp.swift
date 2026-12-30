@@ -6,6 +6,7 @@ import KipControllerTesterUI
 struct KipControllerTesterApp: App {
     private let provider: any ControllerInputProvider
     private let isCalibrationMode: Bool
+    @State private var settings = AppSettings.shared
 
     init() {
         let environment = ProcessInfo.processInfo.environment
@@ -71,7 +72,8 @@ struct KipControllerTesterApp: App {
     }
 
     var body: some Scene {
-        WindowGroup("手柄测试") {
+        let _ = settings.language
+        WindowGroup(L10n.t("手柄测试", "Controller Tester")) {
             if isCalibrationMode {
                 HotspotCalibrationView()
             } else {

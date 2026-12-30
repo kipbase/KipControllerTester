@@ -66,8 +66,8 @@ public struct HotspotCalibrationView: View {
 
         var title: String {
             switch self {
-            case .circle: "圆形"
-            case .roundedRect: "矩形"
+            case .circle: L10n.t("圆形", "Circle")
+            case .roundedRect: L10n.t("矩形", "Rectangle")
             }
         }
     }
@@ -75,6 +75,7 @@ public struct HotspotCalibrationView: View {
     private static let currentRevision = 3
 
     private let palette = HighlightPalette.shared
+    private let settings = AppSettings.shared
     @State private var art: ArtChoice = .dualSense
     @State private var dualSpots: [ButtonHotspot] = ControllerArt.dualSenseHotspots
     @State private var xboxSpots: [ButtonHotspot] = ControllerArt.xsxHotspots
@@ -101,6 +102,7 @@ public struct HotspotCalibrationView: View {
     public init() {}
 
     public var body: some View {
+        let _ = settings.language
         ZStack {
             AppBackground()
             VStack(spacing: 18) {
@@ -113,15 +115,18 @@ public struct HotspotCalibrationView: View {
             }
             .padding(28)
         }
-        .preferredColorScheme(.dark)
         .frame(minWidth: 1120, minHeight: 760)
         .onAppear {
+            settings.applyAppearance()
             loadSaved()
             syncSizeFields()
             installKeyMonitor()
         }
         .onChange(of: selected) { _, _ in
             syncSizeFields()
+        }
+        .onChange(of: settings.appearance) { _, _ in
+            settings.applyAppearance()
         }
         .onDisappear {
             if let keyMonitor {
@@ -150,12 +155,12 @@ public struct HotspotCalibrationView: View {
                 Image(systemName: "scope")
                     .font(.system(size: 17, weight: .medium))
                     .foregroundStyle(KipTheme.textPrimary)
-                Text("热区校准")
+                Text(L10n.t("热区校准", "Hotspot Calibration"))
                     .font(.system(size: 18, weight: .semibold))
                     .foregroundStyle(KipTheme.textPrimary)
             }
             Spacer()
-            Text("拖动框移动，拖右下角圆点调大小；改完点右侧保存")
+            Text(L10n.t("拖动框移动，拖右下角圆点调大小；改完点右侧保存", "Drag a box to move it, drag the lower-right dot to resize; save from the sidebar when done"))
                 .font(.system(size: 12))
                 .foregroundStyle(KipTheme.textSecondary)
         }
@@ -179,7 +184,7 @@ public struct HotspotCalibrationView: View {
                         .fill(isSelected ? palette.color.opacity(0.10) : Color.clear)
                         .overlay {
                             shape.stroke(
-                                isSelected ? palette.color : Color.white.opacity(0.55),
+                                isSelected ? palette.color : KipTheme.calibrationOutline,
                                 lineWidth: isSelected ? 2 : 1
                             )
                         }
@@ -209,7 +214,7 @@ public struct HotspotCalibrationView: View {
 
     private var sidebar: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Picker("手柄", selection: $art) {
+            Picker(L10n.t("手柄", "Controller"), selection: $art) {
                 ForEach(ArtChoice.allCases) { choice in
                     Text(choice.title).tag(choice)
                 }
@@ -227,10 +232,13 @@ public struct HotspotCalibrationView: View {
             }
 
             VStack(alignment: .leading, spacing: 6) {
-                Text("操作")
+                Text(L10n.t("操作", "How To"))
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(KipTheme.textPrimary)
-                Text("1. 在列表或图上点选要调的按键\n2. 拖动框子移动位置，拖右下角圆点调整大小\n3. 方向键微调 1 像素，Shift + 方向键一次 10 像素\n4. 下方可切换圆形/矩形，输入直径、宽高、圆角、旋转角度\n5. 全部调好后点“保存对齐结果”")
+                Text(L10n.t(
+                    "1. 在列表或图上点选要调的按键\n2. 拖动框子移动位置，拖右下角圆点调整大小\n3. 方向键微调 1 像素，Shift + 方向键一次 10 像素\n4. 下方可切换圆形/矩形，输入直径、宽高、圆角、旋转角度\n5. 全部调好后点“保存对齐结果”",
+                    "1. Pick a button in the list or on the artwork\n2. Drag the box to move it, drag its lower-right dot to resize\n3. Arrow keys nudge 1 px; Shift + arrow keys nudge 10 px\n4. Switch circle/rectangle below and enter diameter, width, height, corner radius, rotation\n5. Save alignment from the sidebar when finished"
+                ))
                     .font(.system(size: 12))
                     .foregroundStyle(KipTheme.textSecondary)
                     .lineSpacing(3)
@@ -265,11 +273,11 @@ public struct HotspotCalibrationView: View {
             }
 
             HStack(spacing: 10) {
-                Button("恢复默认") {
+                Button(L10n.t("恢复默认", "Restore Defaults")) {
                     resetCurrentArt()
                 }
                 Spacer()
-                Button("保存对齐结果") {
+                Button(L10n.t("保存对齐结果", "Save Alignment")) {
                     save()
                 }
                 .buttonStyle(.borderedProminent)
@@ -322,7 +330,7 @@ public struct HotspotCalibrationView: View {
             let box = polygonBounds(points)
             let pixels = art.kind.pixelSize
             text = String(
-                format: "轮廓 %d 点  %d×%d px  x %.3f y %.3f",
+                format: L10n.t("轮廓 %d 点  %d×%d px  x %.3f y %.3f", "Contour %d pts  %d×%d px  x %.3f y %.3f"),
                 points.count,
                 Int((box.width * pixels.width).rounded()),
                 Int((box.height * pixels.height).rounded()),
@@ -344,16 +352,16 @@ public struct HotspotCalibrationView: View {
 
     private func sizeEditor(_ spot: ButtonHotspot) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("形状与尺寸（原图像素）")
+            Text(L10n.t("形状与尺寸（原图像素）", "Shape & Size (source pixels)"))
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(KipTheme.textSecondary)
             if case .polygon = spot.kind {
-                Text("手绘轮廓：拖动整体移动，拖右下角圆点或输入宽高缩放")
+                Text(L10n.t("手绘轮廓：拖动整体移动，拖右下角圆点或输入宽高缩放", "Traced contour: drag to move, drag the lower-right dot or enter width/height to scale"))
                     .font(.system(size: 11))
                     .foregroundStyle(KipTheme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
-                Picker("形状", selection: Binding(
+                Picker(L10n.t("形状", "Shape"), selection: Binding(
                     get: {
                         if case .circle = spot.kind { return SpotShape.circle }
                         return .roundedRect
@@ -370,23 +378,23 @@ public struct HotspotCalibrationView: View {
 
             switch spot.kind {
             case .circle:
-                sizeField("直径", text: $diameterText)
+                sizeField(L10n.t("直径", "Diameter"), text: $diameterText)
             case let .roundedRect(_, _, w, h, _, _):
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 10) {
-                        sizeField("宽", text: $widthText)
-                        sizeField("高", text: $heightText)
+                        sizeField(L10n.t("宽", "Width"), text: $widthText)
+                        sizeField(L10n.t("高", "Height"), text: $heightText)
                     }
-                    sizeField("圆角", text: $cornerText, rangeHint: cornerRangeHint(w: w, h: h))
-                    sizeField("旋转", text: $rotationText, rangeHint: "-180°–180°", unit: "°")
+                    sizeField(L10n.t("圆角", "Corner"), text: $cornerText, rangeHint: cornerRangeHint(w: w, h: h))
+                    sizeField(L10n.t("旋转", "Rotation"), text: $rotationText, rangeHint: "-180°–180°", unit: "°")
                 }
             case .polygon:
                 HStack(spacing: 10) {
-                    sizeField("宽", text: $widthText)
-                    sizeField("高", text: $heightText)
+                    sizeField(L10n.t("宽", "Width"), text: $widthText)
+                    sizeField(L10n.t("高", "Height"), text: $heightText)
                 }
             }
-            Text("输入后即时生效，可用它把相似按键调成同一尺寸")
+            Text(L10n.t("输入后即时生效，可用它把相似按键调成同一尺寸", "Applied as you type; useful for matching similar buttons to the same size"))
                 .font(.system(size: 10))
                 .foregroundStyle(KipTheme.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -792,7 +800,7 @@ public struct HotspotCalibrationView: View {
             switchSpots = ControllerArt.switchProHotspots
         }
         syncSizeFields()
-        statusMessage = "已恢复当前手柄的默认坐标"
+        statusMessage = L10n.t("已恢复当前手柄的默认坐标", "Restored default coordinates for this controller")
     }
 
     // MARK: - Persistence
@@ -888,9 +896,9 @@ public struct HotspotCalibrationView: View {
             encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
             let data = try encoder.encode(export)
             try data.write(to: saveURL, options: .atomic)
-            statusMessage = "已保存到 \(saveURL.path)"
+            statusMessage = L10n.t("已保存到 \(saveURL.path)", "Saved to \(saveURL.path)")
         } catch {
-            statusMessage = "保存失败：\(error.localizedDescription)"
+            statusMessage = L10n.t("保存失败：\(error.localizedDescription)", "Save failed: \(error.localizedDescription)")
         }
     }
 
@@ -929,6 +937,6 @@ public struct HotspotCalibrationView: View {
             let loadedSwitch = accept(savedSwitch, over: ControllerArt.switchProHotspots)
             if !loadedSwitch.isEmpty { switchSpots = loadedSwitch }
         }
-        statusMessage = "已载入上次保存的坐标"
+        statusMessage = L10n.t("已载入上次保存的坐标", "Loaded previously saved coordinates")
     }
 }

@@ -21,14 +21,14 @@ public enum ControllerModel: String, Sendable, Codable {
 
     public var displayName: String {
         switch self {
-        case .xboxSeriesX: "Xbox Series X|S 型"
-        case .xboxOne: "Xbox One / One S 型"
-        case .xboxEliteSeries2: "Xbox Elite 系列 2 型"
-        case .xboxEliteSeries1: "Xbox Elite 系列 1 型"
-        case .dualSense: "DualSense 型"
-        case .dualShock4: "DualShock 4 型"
-        case .switchPro: "Switch Pro 型"
-        case .generic: "手柄"
+        case .xboxSeriesX: CoreL10n.t("Xbox Series X|S 型", "Xbox Series X|S")
+        case .xboxOne: CoreL10n.t("Xbox One / One S 型", "Xbox One / One S")
+        case .xboxEliteSeries2: CoreL10n.t("Xbox Elite 系列 2 型", "Xbox Elite Series 2")
+        case .xboxEliteSeries1: CoreL10n.t("Xbox Elite 系列 1 型", "Xbox Elite Series 1")
+        case .dualSense: CoreL10n.t("DualSense 型", "DualSense")
+        case .dualShock4: CoreL10n.t("DualShock 4 型", "DualShock 4")
+        case .switchPro: CoreL10n.t("Switch Pro 型", "Switch Pro")
+        case .generic: CoreL10n.t("手柄", "Controller")
         }
     }
 

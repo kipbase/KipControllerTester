@@ -9,9 +9,9 @@ public enum ControllerTransport: String, Sendable, Codable {
     public var displayName: String {
         switch self {
         case .usb: "USB"
-        case .bluetooth: "蓝牙"
-        case .wireless: "无线"
-        case .unknown: "未知"
+        case .bluetooth: CoreL10n.t("蓝牙", "Bluetooth")
+        case .wireless: CoreL10n.t("无线", "Wireless")
+        case .unknown: CoreL10n.t("未知", "Unknown")
         }
     }
 }

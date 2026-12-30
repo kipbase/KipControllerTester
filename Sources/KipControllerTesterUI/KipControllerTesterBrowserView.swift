@@ -4,12 +4,14 @@ import KipControllerTesterCore
 /// Standalone mode: list of currently connected controllers + test panel.
 public struct KipControllerTesterBrowserView: View {
     @State private var model: ControllerTesterModel
+    private let settings = AppSettings.shared
 
     public init(provider: any ControllerInputProvider) {
         _model = State(initialValue: ControllerTesterModel(provider: provider))
     }
 
     public var body: some View {
+        let _ = settings.language
         ZStack {
             AppBackground()
             VStack(spacing: 18) {
@@ -23,9 +25,19 @@ public struct KipControllerTesterBrowserView: View {
             }
             .padding(28)
         }
-        .preferredColorScheme(.dark)
         .frame(minWidth: 1120, minHeight: 760)
-        .onAppear { model.start() }
+        .onAppear {
+            settings.applyAppearance()
+            model.start()
+            if ProcessInfo.processInfo.environment["KIPCONTROLLERTESTER_OPEN_SETTINGS"] != nil {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                    SettingsWindowController.shared.show()
+                }
+            }
+        }
+        .onChange(of: settings.appearance) { _, _ in
+            settings.applyAppearance()
+        }
         .onDisappear { model.stop() }
     }
 
@@ -37,7 +49,7 @@ public struct KipControllerTesterBrowserView: View {
                 Image(systemName: "gamecontroller.fill")
                     .font(.system(size: 17, weight: .medium))
                     .foregroundStyle(KipTheme.textPrimary)
-                Text("手柄测试")
+                Text(L10n.t("手柄测试", "Controller Tester"))
                     .font(.system(size: 18, weight: .semibold))
                     .foregroundStyle(KipTheme.textPrimary)
             }
@@ -60,6 +72,26 @@ public struct KipControllerTesterBrowserView: View {
                 Text("KipControllerTester")
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(KipTheme.textPrimary.opacity(0.9))
+                Button {
+                    SettingsWindowController.shared.show()
+                } label: {
+                    Image(systemName: "gearshape")
+                        .font(.system(size: 13.5, weight: .medium))
+                        .foregroundStyle(KipTheme.textSecondary)
+                        .frame(width: 26, height: 26)
+                        .background(
+                            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                .fill(KipTheme.controlFill)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                .strokeBorder(KipTheme.cardStroke, lineWidth: 1)
+                        )
+                        .contentShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .help(L10n.t("设置", "Settings"))
+                .accessibilityLabel(L10n.t("设置", "Settings"))
             }
         }
     }
@@ -139,7 +171,7 @@ struct ConnectedDeviceCard: View {
             VStack(spacing: 5) {
                 deviceThumbnail
                     .frame(height: 30)
-                Text(device.name)
+                Text(localizedDeviceName(device.name))
                     .font(.system(size: 11.5, weight: isSelected ? .semibold : .medium))
                     .foregroundStyle(isSelected ? KipTheme.textPrimary : KipTheme.textSecondary)
                     .lineLimit(1)
@@ -149,7 +181,7 @@ struct ConnectedDeviceCard: View {
             .frame(minWidth: 136, maxWidth: 190, minHeight: 72, maxHeight: 72)
             .background(
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(isSelected ? KipTheme.raisedFill : Color.white.opacity(0.03))
+                    .fill(isSelected ? KipTheme.raisedFill : KipTheme.subtleFill)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
@@ -189,7 +221,7 @@ struct StatusCapsule: View {
             if let device {
                 Image(systemName: "dot.radiowaves.left.and.right")
                     .font(.system(size: 12, weight: .medium))
-                Text("已连接")
+                Text(L10n.t("已连接", "Connected"))
                     .font(.system(size: 12.5, weight: .medium))
                 if device.transport != .unknown {
                     Text("·")
@@ -233,10 +265,13 @@ struct EmptyStateCard: View {
             Image(systemName: "gamecontroller")
                 .font(.system(size: 42))
                 .foregroundStyle(KipTheme.textTertiary)
-            Text("未检测到手柄")
+            Text(L10n.t("未检测到手柄", "No controller detected"))
                 .font(.system(size: 17, weight: .medium))
                 .foregroundStyle(KipTheme.textPrimary)
-            Text("请通过蓝牙或 USB 连接 Xbox Series X|S 手柄，连接后会自动出现在这里并开始测试")
+            Text(L10n.t(
+                "请通过蓝牙或 USB 连接 Xbox Series X|S 手柄，连接后会自动出现在这里并开始测试",
+                "Connect an Xbox Series X|S controller over Bluetooth or USB. It will appear here automatically and testing will begin."
+            ))
                 .font(.system(size: 12.5))
                 .foregroundStyle(KipTheme.textSecondary)
 

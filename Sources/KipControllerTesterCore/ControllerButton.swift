@@ -44,7 +44,7 @@ extension ControllerButton {
             case .rightThumb: "RS"
             case .menu: "Menu"
             case .view: "View"
-            case .home: "Xbox 键"
+            case .home: CoreL10n.t("Xbox 键", "Xbox Button")
             case .share: "Share"
             default: genericLabel
             }
@@ -60,7 +60,7 @@ extension ControllerButton {
             case .rightThumb: "R3"
             case .menu: "Options"
             case .view: "Create"
-            case .home: "PS 键"
+            case .home: CoreL10n.t("PS 键", "PS Button")
             default: genericLabel
             }
         case .switch:
@@ -77,7 +77,7 @@ extension ControllerButton {
             case .menu: "+"
             case .view: "−"
             case .home: "Home"
-            case .share: "截图"
+            case .share: CoreL10n.t("截图", "Capture")
             default: genericLabel
             }
         case .generic:
@@ -91,19 +91,19 @@ extension ControllerButton {
         case .b: "B"
         case .x: "X"
         case .y: "Y"
-        case .dpadUp: "方向键上"
-        case .dpadDown: "方向键下"
-        case .dpadLeft: "方向键左"
-        case .dpadRight: "方向键右"
-        case .leftShoulder: "左肩键"
-        case .rightShoulder: "右肩键"
-        case .leftThumb: "左摇杆按下"
-        case .rightThumb: "右摇杆按下"
-        case .menu: "菜单"
-        case .view: "视图"
-        case .home: "主页"
-        case .share: "分享"
-        case .touchpad: "触控板"
+        case .dpadUp: CoreL10n.t("方向键上", "D-pad Up")
+        case .dpadDown: CoreL10n.t("方向键下", "D-pad Down")
+        case .dpadLeft: CoreL10n.t("方向键左", "D-pad Left")
+        case .dpadRight: CoreL10n.t("方向键右", "D-pad Right")
+        case .leftShoulder: CoreL10n.t("左肩键", "Left Shoulder")
+        case .rightShoulder: CoreL10n.t("右肩键", "Right Shoulder")
+        case .leftThumb: CoreL10n.t("左摇杆按下", "Left Stick Press")
+        case .rightThumb: CoreL10n.t("右摇杆按下", "Right Stick Press")
+        case .menu: CoreL10n.t("菜单", "Menu")
+        case .view: CoreL10n.t("视图", "View")
+        case .home: CoreL10n.t("主页", "Home")
+        case .share: CoreL10n.t("分享", "Share")
+        case .touchpad: CoreL10n.t("触控板", "Touchpad")
         case .paddle1: "P1"
         case .paddle2: "P2"
         case .paddle3: "P3"
@@ -122,7 +122,7 @@ extension ControllerBrand {
         case .switch:
             left ? "ZL" : "ZR"
         case .generic:
-            left ? "左扳机" : "右扳机"
+            left ? CoreL10n.t("左扳机", "Left Trigger") : CoreL10n.t("右扳机", "Right Trigger")
         }
     }
 }
