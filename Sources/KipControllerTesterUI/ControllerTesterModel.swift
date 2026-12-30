@@ -128,7 +128,7 @@ public final class ControllerTesterModel {
             deviceID: selectedDeviceID,
             location: location,
             intensity: 0.9,
-            duration: 0.7
+            duration: 1.5
         )
     }
 
