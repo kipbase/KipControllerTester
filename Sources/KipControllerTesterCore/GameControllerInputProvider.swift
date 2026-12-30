@@ -296,8 +296,19 @@ public final class GameControllerInputProvider: ControllerInputProvider {
         if controller.extendedGamepad is GCDualSenseGamepad || controller.extendedGamepad is GCDualShockGamepad {
             return .playStation
         }
-        if hid?.vendorID == 0x057E {
-            return .switch
+        if let hid {
+            switch hid.vendorID {
+            case 0x045E: return .xbox
+            case 0x054C: return .playStation
+            case 0x057E: return .switch
+            default: break
+            }
+            let hidProduct = hid.product.lowercased()
+            if hidProduct.contains("xbox") { return .xbox }
+            if hidProduct.contains("dualsense") || hidProduct.contains("dualshock")
+                || hidProduct.contains("playstation") { return .playStation }
+            if hidProduct.contains("pro controller") || hidProduct.contains("switch")
+                || hidProduct.contains("joy-con") { return .switch }
         }
         let category = controller.productCategory.lowercased()
         let vendor = (controller.vendorName ?? "").lowercased()
