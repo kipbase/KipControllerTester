@@ -156,8 +156,9 @@ enum ControllerArt {
 struct ButtonHotspot: Identifiable {
     enum Kind {
         case circle(x: CGFloat, y: CGFloat, r: CGFloat)
-        /// w is a fraction of width; h is a fraction of height; corner radius follows h.
-        case roundedRect(x: CGFloat, y: CGFloat, w: CGFloat, h: CGFloat)
+        /// w is a fraction of width; h is a fraction of height; corner is the corner radius
+        /// as a fraction of min(width, height), clamped to 0...0.5.
+        case roundedRect(x: CGFloat, y: CGFloat, w: CGFloat, h: CGFloat, corner: CGFloat = 0.32)
     }
 
     let button: ControllerButton

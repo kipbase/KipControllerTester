@@ -46,6 +46,21 @@ public struct HotspotCalibrationView: View {
         var r: Double?
         var w: Double?
         var h: Double?
+        var corner: Double?
+    }
+
+    private enum SpotShape: String, CaseIterable, Identifiable {
+        case circle
+        case roundedRect
+
+        var id: String { rawValue }
+
+        var title: String {
+            switch self {
+            case .circle: "圆形"
+            case .roundedRect: "矩形"
+            }
+        }
     }
 
     private struct CalibrationExport: Codable {
@@ -66,6 +81,7 @@ public struct HotspotCalibrationView: View {
     @State private var diameterText = ""
     @State private var widthText = ""
     @State private var heightText = ""
+    @State private var cornerText = ""
 
     private var saveURL: URL {
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
@@ -161,7 +177,10 @@ public struct HotspotCalibrationView: View {
                             )
                         }
                         .contentShape(shape)
-                        .onTapGesture { selected = spot.button }
+                        .onTapGesture {
+                            endEditing()
+                            selected = spot.button
+                        }
                         .gesture(moveGesture(for: spot, artSize: artSize))
                     if isSelected {
                         Circle()
@@ -257,6 +276,7 @@ public struct HotspotCalibrationView: View {
     private func spotRow(_ spot: ButtonHotspot) -> some View {
         let isSelected = selected == spot.button
         return Button {
+            endEditing()
             selected = spot.button
         } label: {
             HStack(spacing: 8) {
@@ -288,8 +308,8 @@ public struct HotspotCalibrationView: View {
         let text: String = switch spot.kind {
         case let .circle(x, y, r):
             String(format: "x %.3f  y %.3f  r %.3f", x, y, r)
-        case let .roundedRect(x, y, w, h):
-            String(format: "x %.3f  y %.3f  w %.3f  h %.3f", x, y, w, h)
+        case let .roundedRect(x, y, w, h, corner):
+            String(format: "x %.3f  y %.3f  w %.3f  h %.3f  corner %.3f", x, y, w, h, corner)
         }
         return Text(text)
             .font(.system(size: 12, design: .monospaced))
@@ -305,16 +325,33 @@ public struct HotspotCalibrationView: View {
 
     private func sizeEditor(_ spot: ButtonHotspot) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("尺寸（原图像素）")
+            Text("形状与尺寸（原图像素）")
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(KipTheme.textSecondary)
+            Picker("形状", selection: Binding(
+                get: {
+                    if case .circle = spot.kind { return SpotShape.circle }
+                    return .roundedRect
+                },
+                set: { changeShape(to: $0) }
+            )) {
+                ForEach(SpotShape.allCases) { shape in
+                    Text(shape.title).tag(shape)
+                }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+
             switch spot.kind {
             case .circle:
                 sizeField("直径", text: $diameterText)
-            case .roundedRect:
-                HStack(spacing: 10) {
-                    sizeField("宽", text: $widthText)
-                    sizeField("高", text: $heightText)
+            case let .roundedRect(_, _, w, h, _):
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 10) {
+                        sizeField("宽", text: $widthText)
+                        sizeField("高", text: $heightText)
+                    }
+                    sizeField("圆角", text: $cornerText, rangeHint: cornerRangeHint(w: w, h: h))
                 }
             }
             Text("输入后即时生效，可用它把相似按键调成同一尺寸")
@@ -332,9 +369,16 @@ public struct HotspotCalibrationView: View {
         .onChange(of: diameterText) { _, _ in applySizeInput() }
         .onChange(of: widthText) { _, _ in applySizeInput() }
         .onChange(of: heightText) { _, _ in applySizeInput() }
+        .onChange(of: cornerText) { _, _ in applySizeInput() }
     }
 
-    private func sizeField(_ title: String, text: Binding<String>) -> some View {
+    private func cornerRangeHint(w: CGFloat, h: CGFloat) -> String {
+        let pixels = art.kind.pixelSize
+        let maxCorner = max(0, Int((min(w * pixels.width, h * pixels.height) / 2).rounded()))
+        return "0–\(maxCorner) px"
+    }
+
+    private func sizeField(_ title: String, text: Binding<String>, rangeHint: String? = nil) -> some View {
         HStack(spacing: 6) {
             Text(title)
                 .font(.system(size: 12))
@@ -347,7 +391,47 @@ public struct HotspotCalibrationView: View {
             Text("px")
                 .font(.system(size: 11, design: .monospaced))
                 .foregroundStyle(KipTheme.textTertiary)
+            if let rangeHint {
+                Text(rangeHint)
+                    .font(.system(size: 10, design: .monospaced))
+                    .foregroundStyle(KipTheme.textTertiary)
+            }
         }
+    }
+
+    /// Releases the text field's key focus so arrow keys return to moving the selected hotspot.
+    private func endEditing() {
+        if NSApp.keyWindow?.firstResponder is NSTextView {
+            NSApp.keyWindow?.makeFirstResponder(nil)
+        }
+    }
+
+    private func changeShape(to shape: SpotShape) {
+        guard let spot = selectedSpot else { return }
+        let pixels = art.kind.pixelSize
+        switch (spot.kind, shape) {
+        case let (.circle(x, y, r), .roundedRect):
+            // Keep the on-screen diameter identical when converting circle -> rectangle.
+            let diameter = r * 2 * pixels.width
+            let newSpot = ButtonHotspot(
+                button: spot.button,
+                kind: .roundedRect(
+                    x: x,
+                    y: y,
+                    w: diameter / pixels.width,
+                    h: diameter / pixels.height,
+                    corner: 0.5
+                )
+            )
+            updateSpot(newSpot)
+        case let (.roundedRect(x, y, w, h, _), .circle):
+            let averageDiameter = (w * pixels.width + h * pixels.height) / 2
+            let newRadius = max(0.002, min(0.5, (averageDiameter / 2) / pixels.width))
+            updateSpot(ButtonHotspot(button: spot.button, kind: .circle(x: x, y: y, r: newRadius)))
+        default:
+            return
+        }
+        syncSizeFields()
     }
 
     private func syncSizeFields() {
@@ -355,6 +439,7 @@ public struct HotspotCalibrationView: View {
             diameterText = ""
             widthText = ""
             heightText = ""
+            cornerText = ""
             return
         }
         let pixels = art.kind.pixelSize
@@ -363,9 +448,13 @@ public struct HotspotCalibrationView: View {
             diameterText = String(Int((r * 2 * pixels.width).rounded()))
             widthText = ""
             heightText = ""
-        case let .roundedRect(_, _, w, h):
-            widthText = String(Int((w * pixels.width).rounded()))
-            heightText = String(Int((h * pixels.height).rounded()))
+            cornerText = ""
+        case let .roundedRect(_, _, w, h, corner):
+            let widthPx = w * pixels.width
+            let heightPx = h * pixels.height
+            widthText = String(Int(widthPx.rounded()))
+            heightText = String(Int(heightPx.rounded()))
+            cornerText = String(Int((min(widthPx, heightPx) * min(max(corner, 0), 0.5)).rounded()))
             diameterText = ""
         }
     }
@@ -380,17 +469,33 @@ public struct HotspotCalibrationView: View {
             if abs(newRadius - r) > 0.00001 {
                 updateSpot(ButtonHotspot(button: spot.button, kind: .circle(x: x, y: y, r: newRadius)))
             }
-        case let .roundedRect(x, y, w, h):
-            var newWidth = w
-            var newHeight = h
+        case let .roundedRect(x, y, w, h, corner):
+            var newWidthPx = w * pixels.width
+            var newHeightPx = h * pixels.height
             if let width = Double(widthText), width >= 4 {
-                newWidth = max(0.004, min(1, width / pixels.width))
+                newWidthPx = max(2, min(pixels.width, width))
             }
             if let height = Double(heightText), height >= 4 {
-                newHeight = max(0.004, min(1, height / pixels.height))
+                newHeightPx = max(2, min(pixels.height, height))
             }
-            if abs(newWidth - w) > 0.00001 || abs(newHeight - h) > 0.00001 {
-                updateSpot(ButtonHotspot(button: spot.button, kind: .roundedRect(x: x, y: y, w: newWidth, h: newHeight)))
+            var newCorner = corner
+            if let cornerValue = Double(cornerText), cornerValue >= 0 {
+                let maxCorner = min(newWidthPx, newHeightPx) / 2
+                newCorner = min(max(cornerValue, 0), maxCorner) / min(newWidthPx, newHeightPx)
+            }
+            // Keep the corner valid if width/height shrank while the corner text stayed put.
+            let maxAllowedCornerPx = min(newWidthPx, newHeightPx) / 2
+            if newCorner * min(newWidthPx, newHeightPx) > maxAllowedCornerPx {
+                newCorner = 0.5
+            }
+            newCorner = min(max(newCorner, 0), 0.5)
+            let newW = newWidthPx / pixels.width
+            let newH = newHeightPx / pixels.height
+            if abs(newW - w) > 0.00001 || abs(newH - h) > 0.00001 || abs(newCorner - corner) > 0.00001 {
+                updateSpot(ButtonHotspot(
+                    button: spot.button,
+                    kind: .roundedRect(x: x, y: y, w: newW, h: newH, corner: newCorner)
+                ))
             }
         }
     }
@@ -405,7 +510,7 @@ public struct HotspotCalibrationView: View {
         switch spot.kind {
         case let .circle(_, _, r):
             .pi * r * r
-        case let .roundedRect(_, _, w, h):
+        case let .roundedRect(_, _, w, h, _):
             w * h / art.kind.aspectRatio
         }
     }
@@ -423,7 +528,7 @@ public struct HotspotCalibrationView: View {
         switch spot.kind {
         case let .circle(x, y, r):
             CGPoint(x: (x + r) * artSize.width, y: y * artSize.height)
-        case let .roundedRect(x, y, w, h):
+        case let .roundedRect(x, y, w, h, corner):
             CGPoint(x: (x + w / 2) * artSize.width, y: (y + h / 2) * artSize.height)
         }
     }
@@ -434,6 +539,7 @@ public struct HotspotCalibrationView: View {
         DragGesture(minimumDistance: 1, coordinateSpace: .named("artCanvas"))
             .onChanged { value in
                 if dragOrigin == nil {
+                    endEditing()
                     dragOrigin = spot
                     selected = spot.button
                 }
@@ -449,6 +555,7 @@ public struct HotspotCalibrationView: View {
         DragGesture(minimumDistance: 0, coordinateSpace: .named("artCanvas"))
             .onChanged { value in
                 if resizeOrigin == nil {
+                    endEditing()
                     resizeOrigin = spot
                     selected = spot.button
                 }
@@ -457,10 +564,10 @@ public struct HotspotCalibrationView: View {
                 case let .circle(x, y, r):
                     let newRadius = max(0.002, r + value.translation.width / artSize.width)
                     updateSpot(ButtonHotspot(button: origin.button, kind: .circle(x: x, y: y, r: newRadius)))
-                case let .roundedRect(x, y, w, h):
+                case let .roundedRect(x, y, w, h, corner):
                     let newWidth = max(0.004, w + 2 * value.translation.width / artSize.width)
                     let newHeight = max(0.004, h + 2 * value.translation.height / artSize.height)
-                    updateSpot(ButtonHotspot(button: origin.button, kind: .roundedRect(x: x, y: y, w: newWidth, h: newHeight)))
+                    updateSpot(ButtonHotspot(button: origin.button, kind: .roundedRect(x: x, y: y, w: newWidth, h: newHeight, corner: corner)))
                 }
                 syncSizeFields()
             }
@@ -474,10 +581,10 @@ public struct HotspotCalibrationView: View {
                 button: spot.button,
                 kind: .circle(x: min(max(x + dx, 0), 1), y: min(max(y + dy, 0), 1), r: r)
             )
-        case let .roundedRect(x, y, w, h):
+        case let .roundedRect(x, y, w, h, corner):
             ButtonHotspot(
                 button: spot.button,
-                kind: .roundedRect(x: min(max(x + dx, 0), 1), y: min(max(y + dy, 0), 1), w: w, h: h)
+                kind: .roundedRect(x: min(max(x + dx, 0), 1), y: min(max(y + dy, 0), 1), w: w, h: h, corner: corner)
             )
         }
     }
@@ -487,10 +594,20 @@ public struct HotspotCalibrationView: View {
     private func installKeyMonitor() {
         guard keyMonitor == nil else { return }
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
-            // Let text fields receive arrow keys while editing pixel sizes.
-            if NSApp.keyWindow?.firstResponder is NSTextView { return event }
             let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+            let editingText = NSApp.keyWindow?.firstResponder is NSTextView
+            if editingText {
+                // Return / Esc finish editing; arrow keys leave the field and nudge the hotspot.
+                if event.keyCode == 36 || event.keyCode == 76 || event.keyCode == 53 {
+                    endEditing()
+                    return nil
+                }
+                if ![123, 124, 125, 126].contains(event.keyCode) {
+                    return event
+                }
+            }
             guard flags.intersection([.command, .control, .option]).isEmpty else { return event }
+            if editingText { endEditing() }
             let step: CGFloat = flags.contains(.shift) ? 10 : 1
             switch event.keyCode {
             case 123:
@@ -559,9 +676,10 @@ public struct HotspotCalibrationView: View {
                 y: Double(y),
                 r: Double(r),
                 w: nil,
-                h: nil
+                h: nil,
+                corner: nil
             )
-        case let .roundedRect(x, y, w, h):
+        case let .roundedRect(x, y, w, h, corner):
             HotspotDTO(
                 button: spot.button.rawValue,
                 kind: "roundedRect",
@@ -569,7 +687,8 @@ public struct HotspotCalibrationView: View {
                 y: Double(y),
                 r: nil,
                 w: Double(w),
-                h: Double(h)
+                h: Double(h),
+                corner: Double(corner)
             )
         }
     }
@@ -582,7 +701,10 @@ public struct HotspotCalibrationView: View {
             return ButtonHotspot(button: button, kind: .circle(x: dto.x, y: dto.y, r: r))
         case "roundedRect":
             guard let w = dto.w, let h = dto.h else { return nil }
-            return ButtonHotspot(button: button, kind: .roundedRect(x: dto.x, y: dto.y, w: w, h: h))
+            return ButtonHotspot(
+                button: button,
+                kind: .roundedRect(x: dto.x, y: dto.y, w: w, h: h, corner: dto.corner ?? 0.32)
+            )
         default:
             return nil
         }

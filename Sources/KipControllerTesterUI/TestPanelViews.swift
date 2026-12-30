@@ -207,7 +207,7 @@ struct HotspotShape: Shape {
                 y: y * size.height - diameter / 2
             )
             return Path(ellipseIn: CGRect(origin: origin, size: CGSize(width: diameter, height: diameter)))
-        case let .roundedRect(x, y, w, h):
+        case let .roundedRect(x, y, w, h, corner):
             let width = w * size.width
             let height = h * size.height
             let origin = CGPoint(
@@ -215,8 +215,7 @@ struct HotspotShape: Shape {
                 y: y * size.height - height / 2
             )
             let rect = CGRect(origin: origin, size: CGSize(width: width, height: height))
-            let corner = min(width, height) * 0.32
-            return Path(roundedRect: rect, cornerRadius: corner)
+            return Path(roundedRect: rect, cornerRadius: min(width, height) * min(max(corner, 0), 0.5))
         }
     }
 }
