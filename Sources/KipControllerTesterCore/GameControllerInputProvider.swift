@@ -426,157 +426,75 @@ public final class GameControllerInputProvider: ControllerInputProvider {
 
 /// Drives `CHHapticEngine`s per supported actuator locality for one controller.
 ///
-/// Instead of playing a fresh finite pattern on every press (whose duration proved erratic on
-/// Xbox controllers over Bluetooth), each actuator keeps one infinite continuous player around.
-/// A press raises its intensity through a dynamic parameter and a software timer stops it after
-/// the requested duration, so the vibration length is decided by this process, not the haptic
-/// scheduler. This mirrors SDL's macOS rumble implementation.
+/// Follows the approach used by ControlDeck and HapticPulsePlayer: one engine per locality,
+/// created and started lazily only when that locality is played, left to auto-shutdown when
+/// idle, with a fresh finite continuous pattern for each press. Keeping the other localities'
+/// engines stopped matters on Xbox: several simultaneously running engines compete for the
+/// controller's haptic channel, which turns a single press into short interrupted pulses.
 @MainActor
 private final class RumbleEngine {
+    private let haptics: GCDeviceHaptics
+    private let supportedLocations: Set<ControllerRumbleLocation>
     private var engines: [ControllerRumbleLocation: CHHapticEngine] = [:]
-    private var players: [ControllerRumbleLocation: CHHapticPatternPlayer] = [:]
-    private var activeLocations: Set<ControllerRumbleLocation> = []
-    private var stopTasks: [ControllerRumbleLocation: Task<Void, Never>] = [:]
 
     init?(controller: GCController) {
         guard let haptics = controller.haptics else { return nil }
         let locations = ControllerRumbleLocation.supported(from: haptics.supportedLocalities)
-        for location in locations {
-            guard let engine = haptics.createEngine(withLocality: location.locality) else { continue }
-            engine.playsHapticsOnly = true
-            engine.isAutoShutdownEnabled = false
-            do {
-                try engine.start()
-            } catch {
-                continue
-            }
-            engines[location] = engine
-        }
-        guard !engines.isEmpty else { return nil }
+        guard !locations.isEmpty else { return nil }
+        self.haptics = haptics
+        self.supportedLocations = locations
     }
 
     func play(location: ControllerRumbleLocation, intensity: Float, duration: TimeInterval) -> Bool {
-        guard let engine = engines[location] else { return false }
+        guard supportedLocations.contains(location), let engine = engine(for: location) else { return false }
         let clampedIntensity = min(max(intensity, 0), 1)
-        let clampedDuration = max(duration, 0.01)
-
-        stopTasks[location]?.cancel()
-        guard setIntensity(clampedIntensity, location: location, engine: engine) else { return false }
-
-        let milliseconds = max(10, Int((clampedDuration * 1000).rounded()))
-        stopTasks[location] = Task { [weak self] in
-            try? await Task.sleep(for: .milliseconds(milliseconds))
-            guard !Task.isCancelled else { return }
-            self?.stop(location: location)
-        }
-        return true
-    }
-
-    /// Raises or lowers the running player for one actuator. `0` stops it.
-    private func setIntensity(
-        _ intensity: Float,
-        location: ControllerRumbleLocation,
-        engine: CHHapticEngine
-    ) -> Bool {
-        if intensity <= 0.001 {
-            stopPlayer(location: location)
-            return true
-        }
-
+        let clampedDuration = max(duration, 0.05)
+        let sharpness: Float = location == .rightHandle ? 0.8 : 0.3
         do {
-            let player = try player(for: location, engine: engine)
-            let parameter = CHHapticDynamicParameter(
-                parameterID: .hapticIntensityControl,
-                value: intensity,
-                relativeTime: 0
+            try engine.start()
+            let pattern = try CHHapticPattern(
+                events: [
+                    CHHapticEvent(
+                        eventType: .hapticContinuous,
+                        parameters: [
+                            CHHapticEventParameter(parameterID: .hapticIntensity, value: clampedIntensity),
+                            CHHapticEventParameter(parameterID: .hapticSharpness, value: sharpness)
+                        ],
+                        relativeTime: 0,
+                        duration: clampedDuration
+                    )
+                ],
+                parameters: []
             )
-            try player.sendParameters([parameter], atTime: CHHapticTimeImmediate)
-            if !activeLocations.contains(location) {
-                try player.start(atTime: CHHapticTimeImmediate)
-                activeLocations.insert(location)
-            }
+            let player = try engine.makePlayer(with: pattern)
+            try player.start(atTime: CHHapticTimeImmediate)
             return true
         } catch {
-            // Engine may have been stopped by the system; restart once and rebuild the player.
-            do {
-                try engine.start()
-            } catch {
-                return false
-            }
-            players[location] = nil
-            activeLocations.remove(location)
-            do {
-                let player = try player(for: location, engine: engine)
-                let parameter = CHHapticDynamicParameter(
-                    parameterID: .hapticIntensityControl,
-                    value: intensity,
-                    relativeTime: 0
-                )
-                try player.sendParameters([parameter], atTime: CHHapticTimeImmediate)
-                try player.start(atTime: CHHapticTimeImmediate)
-                activeLocations.insert(location)
-                return true
-            } catch {
-                return false
-            }
+            engines[location] = nil
+            return false
         }
     }
 
-    private func player(
-        for location: ControllerRumbleLocation,
-        engine: CHHapticEngine
-    ) throws -> CHHapticPatternPlayer {
-        if let existing = players[location] {
-            return existing
+    private func engine(for location: ControllerRumbleLocation) -> CHHapticEngine? {
+        if let existing = engines[location] { return existing }
+        guard let engine = haptics.createEngine(withLocality: location.locality) else { return nil }
+        engine.isAutoShutdownEnabled = true
+        engine.resetHandler = { [weak engine] in
+            try? engine?.start()
         }
-        let parameters = [
-            CHHapticEventParameter(parameterID: .hapticIntensity, value: 1.0),
-            CHHapticEventParameter(parameterID: .hapticSharpness, value: sharpness(for: location)),
-        ]
-        let pattern = try CHHapticPattern(
-            events: [
-                CHHapticEvent(
-                    eventType: .hapticContinuous,
-                    parameters: parameters,
-                    relativeTime: 0,
-                    duration: TimeInterval(GCHapticDurationInfinite)
-                )
-            ],
-            parameters: []
-        )
-        let created = try engine.makePlayer(with: pattern)
-        players[location] = created
-        return created
-    }
-
-    private func stopPlayer(location: ControllerRumbleLocation) {
-        guard activeLocations.contains(location) else { return }
-        if let player = players[location] {
-            try? player.stop(atTime: CHHapticTimeImmediate)
-        }
-        activeLocations.remove(location)
+        engines[location] = engine
+        return engine
     }
 
     func stop(location: ControllerRumbleLocation) {
-        stopTasks[location]?.cancel()
-        stopTasks[location] = nil
-        stopPlayer(location: location)
+        guard let engine = engines.removeValue(forKey: location) else { return }
+        engine.stop(completionHandler: nil)
     }
 
     func stopAll() {
-        for location in Array(stopTasks.keys) {
-            stopTasks[location]?.cancel()
+        for engine in engines.values {
+            engine.stop(completionHandler: nil)
         }
-        stopTasks.removeAll()
-        for location in Array(activeLocations) {
-            stopPlayer(location: location)
-        }
-    }
-
-    private func sharpness(for location: ControllerRumbleLocation) -> Float {
-        switch location {
-        case .rightHandle: 0.8
-        default: 0.3
-        }
+        engines.removeAll()
     }
 }
