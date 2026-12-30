@@ -436,6 +436,9 @@ private final class RumbleEngine {
         for location in locations {
             guard let engine = haptics.createEngine(withLocality: location.locality) else { continue }
             engine.playsHapticsOnly = true
+            // Explicitly keep the engine connected to the controller's actuators while the
+            // tester runs, so a press never pays a cold-start cost mid-pattern.
+            engine.isAutoShutdownEnabled = false
             do {
                 try engine.start()
             } catch {
@@ -453,9 +456,15 @@ private final class RumbleEngine {
 
         stop(location: location)
 
+        // A continuous haptic event without `sustained` decays right after its attack, which
+        // produced short, erratic bursts on Xbox controllers. Mark it sustained with a short
+        // attack/decay so every press is one steady vibration for the full duration.
         let parameters = [
             CHHapticEventParameter(parameterID: .hapticIntensity, value: clampedIntensity),
             CHHapticEventParameter(parameterID: .hapticSharpness, value: sharpness(for: location)),
+            CHHapticEventParameter(parameterID: .sustained, value: 1.0),
+            CHHapticEventParameter(parameterID: .attackTime, value: 0.02),
+            CHHapticEventParameter(parameterID: .decayTime, value: Float(min(0.08, clampedDuration / 2))),
         ]
         guard let pattern = try? CHHapticPattern(
             events: [
@@ -472,7 +481,7 @@ private final class RumbleEngine {
         if start(pattern: pattern, on: engine, location: location) {
             return true
         }
-        // Engine may have shut down after idle; restart once and retry.
+        // Engine may have been stopped by the system; restart once and retry.
         do {
             try engine.start()
             return start(pattern: pattern, on: engine, location: location)
