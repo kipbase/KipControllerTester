@@ -7,12 +7,18 @@ let package = Package(
         .macOS("26.0")
     ],
     products: [
-        .library(name: "KipControllerTesterCore", targets: ["KipControllerTesterCore"])
+        .library(name: "KipControllerTesterCore", targets: ["KipControllerTesterCore"]),
+        .library(name: "KipControllerTesterUI", targets: ["KipControllerTesterUI"])
     ],
     targets: [
         .target(
             name: "KipControllerTesterCore",
             path: "Sources/KipControllerTesterCore"
+        ),
+        .target(
+            name: "KipControllerTesterUI",
+            dependencies: ["KipControllerTesterCore"],
+            path: "Sources/KipControllerTesterUI"
         ),
         .testTarget(
             name: "KipControllerTesterCoreTests",
