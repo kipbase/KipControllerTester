@@ -229,15 +229,6 @@ struct StatusCapsule: View {
                     Text(device.transport.displayName)
                         .font(.system(size: 12.5))
                 }
-                if let battery = device.battery, battery.level > 0 {
-                    Text("·")
-                        .foregroundStyle(KipTheme.textTertiary)
-                    Image(systemName: batterySymbol(for: battery))
-                        .font(.system(size: 13))
-                    Text("\(Int((battery.level * 100).rounded()))%")
-                        .font(.system(size: 12.5, weight: .medium))
-                        .monospacedDigit()
-                }
             }
         }
         .foregroundStyle(KipTheme.textPrimary)
@@ -247,16 +238,7 @@ struct StatusCapsule: View {
         .overlay(Capsule().strokeBorder(KipTheme.cardStroke, lineWidth: 1))
     }
 
-    private func batterySymbol(for battery: ControllerBattery) -> String {
-        if battery.state == .charging { return "battery.100percent.bolt" }
-        switch battery.level {
-        case 0.75...: return "battery.100percent"
-        case 0.5..<0.75: return "battery.75percent"
-        case 0.25..<0.5: return "battery.50percent"
-        case 0.1..<0.25: return "battery.25percent"
-        default: return "battery.0percent"
-        }
-    }
+
 }
 
 struct EmptyStateCard: View {
