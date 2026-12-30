@@ -1,7 +1,7 @@
 import SwiftUI
 import KipControllerTesterCore
 
-/// Standalone mode: platform tabs + connected controller picker + test panel.
+/// Standalone mode: list of currently connected controllers + test panel.
 public struct KipControllerTesterBrowserView: View {
     @State private var model: ControllerTesterModel
 
@@ -14,8 +14,8 @@ public struct KipControllerTesterBrowserView: View {
             AppBackground()
             VStack(spacing: 18) {
                 topBar
-                tabAndStatusRow
                 if model.selectedDevice != nil {
+                    tabAndStatusRow
                     TesterPanelContent(model: model)
                 } else {
                     EmptyStateCard()
@@ -66,25 +66,19 @@ public struct KipControllerTesterBrowserView: View {
 
     private var tabAndStatusRow: some View {
         HStack(alignment: .center, spacing: 16) {
-            if model.devices.isEmpty {
-                Text("当前电脑没有已连接的手柄")
-                    .font(.system(size: 12.5))
-                    .foregroundStyle(KipTheme.textTertiary)
-            } else {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 12) {
-                        ForEach(model.devices) { device in
-                            ConnectedDeviceCard(
-                                device: device,
-                                isSelected: device.id == model.selectedDeviceID
-                            ) {
-                                model.selectedDeviceID = device.id
-                            }
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 12) {
+                    ForEach(model.devices) { device in
+                        ConnectedDeviceCard(
+                            device: device,
+                            isSelected: device.id == model.selectedDeviceID
+                        ) {
+                            model.selectedDeviceID = device.id
                         }
                     }
                 }
-                .fixedSize(horizontal: true, vertical: false)
             }
+            .fixedSize(horizontal: true, vertical: false)
             Spacer(minLength: 12)
             StatusCapsule(device: model.selectedDevice)
         }
@@ -166,12 +160,9 @@ struct StatusCapsule: View {
                         .font(.system(size: 12.5, weight: .medium))
                         .monospacedDigit()
                 }
-            } else {
-                Text("未连接")
-                    .font(.system(size: 12.5, weight: .medium))
             }
         }
-        .foregroundStyle(device == nil ? KipTheme.textSecondary : KipTheme.textPrimary)
+        .foregroundStyle(KipTheme.textPrimary)
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
         .background(Capsule().fill(KipTheme.cardFill))
@@ -199,7 +190,7 @@ struct EmptyStateCard: View {
             Text("未检测到手柄")
                 .font(.system(size: 17, weight: .medium))
                 .foregroundStyle(KipTheme.textPrimary)
-            Text("请通过蓝牙或 USB 连接 Xbox Series X|S 手柄，连接后会自动出现在上方列表")
+            Text("请通过蓝牙或 USB 连接 Xbox Series X|S 手柄，连接后会自动出现在这里并开始测试")
                 .font(.system(size: 12.5))
                 .foregroundStyle(KipTheme.textSecondary)
 
