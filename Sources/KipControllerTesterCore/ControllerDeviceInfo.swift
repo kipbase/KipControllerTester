@@ -1,0 +1,68 @@
+import Foundation
+
+public enum ControllerTransport: String, Sendable, Codable {
+    case usb
+    case bluetooth
+    case wireless
+    case unknown
+
+    public var displayName: String {
+        switch self {
+        case .usb: "USB"
+        case .bluetooth: "蓝牙"
+        case .wireless: "无线"
+        case .unknown: "未知"
+        }
+    }
+}
+
+public enum ControllerBatteryState: String, Sendable, Codable {
+    case unknown
+    case discharging
+    case charging
+    case full
+}
+
+public struct ControllerBattery: Equatable, Sendable {
+    /// 0...1
+    public var level: Float
+    public var state: ControllerBatteryState
+
+    public init(level: Float, state: ControllerBatteryState) {
+        self.level = level
+        self.state = state
+    }
+}
+
+/// Metadata of one connected controller.
+public struct ControllerDeviceInfo: Identifiable, Equatable, Sendable {
+    /// Provider-scoped stable identifier (bridged to `GCController` identity by the provider).
+    public var id: String
+    public var name: String
+    public var vendorName: String?
+    public var brand: ControllerBrand
+    public var transport: ControllerTransport
+    public var battery: ControllerBattery?
+    public var hasTouchpad: Bool
+    public var hasMotion: Bool
+
+    public init(
+        id: String,
+        name: String,
+        vendorName: String? = nil,
+        brand: ControllerBrand = .generic,
+        transport: ControllerTransport = .unknown,
+        battery: ControllerBattery? = nil,
+        hasTouchpad: Bool = false,
+        hasMotion: Bool = false
+    ) {
+        self.id = id
+        self.name = name
+        self.vendorName = vendorName
+        self.brand = brand
+        self.transport = transport
+        self.battery = battery
+        self.hasTouchpad = hasTouchpad
+        self.hasMotion = hasMotion
+    }
+}

@@ -1,0 +1,23 @@
+// swift-tools-version: 6.0
+import PackageDescription
+
+let package = Package(
+    name: "KipControllerTester",
+    platforms: [
+        .macOS("26.0")
+    ],
+    products: [
+        .library(name: "KipControllerTesterCore", targets: ["KipControllerTesterCore"])
+    ],
+    targets: [
+        .target(
+            name: "KipControllerTesterCore",
+            path: "Sources/KipControllerTesterCore"
+        ),
+        .testTarget(
+            name: "KipControllerTesterCoreTests",
+            dependencies: ["KipControllerTesterCore"],
+            path: "Tests/KipControllerTesterCoreTests"
+        )
+    ]
+)
