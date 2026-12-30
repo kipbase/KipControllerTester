@@ -254,8 +254,8 @@ struct EmptyStateCard: View {
                 .font(.system(size: 17, weight: .medium))
                 .foregroundStyle(KipTheme.textPrimary)
             Text(L10n.t(
-                "请通过蓝牙或 USB 连接 Xbox Series X|S 手柄，连接后会自动出现在这里并开始测试",
-                "Connect an Xbox Series X|S controller over Bluetooth or USB. It will appear here automatically and testing will begin."
+                "请通过蓝牙或 USB 连接手柄，连接后会自动出现在这里并开始测试",
+                "Connect a controller over Bluetooth or USB. It will appear here automatically and testing will begin."
             ))
                 .font(.system(size: 12.5))
                 .foregroundStyle(KipTheme.textSecondary)
