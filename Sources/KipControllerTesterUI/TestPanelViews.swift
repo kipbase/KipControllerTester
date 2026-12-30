@@ -176,13 +176,9 @@ struct ControllerArtView: View {
                 ForEach(art.hotspots) { spot in
                     if pressedButtons.contains(spot.button) {
                         HotspotShape(spot: spot, size: size)
-                            .fill(KipTheme.pressedHighlight.opacity(0.34))
-                            .overlay {
-                                HotspotShape(spot: spot, size: size)
-                                    .stroke(KipTheme.pressedHighlight, lineWidth: 2)
-                            }
-                            .shadow(color: KipTheme.pressedHighlight.opacity(0.9), radius: 10)
-                            .shadow(color: KipTheme.pressedHighlight.opacity(0.55), radius: 3)
+                            .stroke(KipTheme.pressedHighlight.opacity(0.78), lineWidth: 2)
+                            .shadow(color: KipTheme.pressedHighlight.opacity(0.50), radius: 8)
+                            .shadow(color: KipTheme.pressedHighlight.opacity(0.25), radius: 2)
                     }
                 }
             }
