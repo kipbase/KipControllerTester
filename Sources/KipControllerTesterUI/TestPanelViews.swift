@@ -381,27 +381,126 @@ struct StickPadGraphic: View {
 struct TriggersCard: View {
     let snapshot: ControllerSnapshot
     let brand: ControllerBrand
+    private let palette = HighlightPalette.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             CardHeader(
                 title: "扳机",
-                helpText: "显示 \(brand.triggerLabel(left: true)) / \(brand.triggerLabel(left: false)) 的模拟行程，0% ~ 100%。"
+                helpText: brand == .switch
+                    ? "显示 ZL / ZR 是否按下。"
+                    : "显示 \(brand.triggerLabel(left: true)) / \(brand.triggerLabel(left: false)) 的模拟行程，0% ~ 100%。"
             )
-            VStack(spacing: 10) {
-                TriggerRow(
-                    label: brand.triggerLabel(left: true),
-                    value: snapshot.leftTrigger
+            if brand == .switch {
+                SwitchTriggerPair(
+                    leftPressed: snapshot.leftTrigger > 0.5,
+                    rightPressed: snapshot.rightTrigger > 0.5,
+                    highlight: palette.color
                 )
-                TriggerRow(
-                    label: brand.triggerLabel(left: false),
-                    value: snapshot.rightTrigger
-                )
+            } else {
+                VStack(spacing: 10) {
+                    TriggerRow(
+                        label: brand.triggerLabel(left: true),
+                        value: snapshot.leftTrigger
+                    )
+                    TriggerRow(
+                        label: brand.triggerLabel(left: false),
+                        value: snapshot.rightTrigger
+                    )
+                }
             }
         }
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
         .testerCard()
+    }
+}
+
+/// Switch triggers are digital, so show two shoulder pads that light up instead of fake analog bars.
+struct SwitchTriggerPair: View {
+    let leftPressed: Bool
+    let rightPressed: Bool
+    let highlight: Color
+
+    var body: some View {
+        HStack(spacing: 18) {
+            SwitchTriggerPad(label: "ZL", isLeft: true, isPressed: leftPressed, highlight: highlight)
+            SwitchTriggerPad(label: "ZR", isLeft: false, isPressed: rightPressed, highlight: highlight)
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
+struct SwitchTriggerPad: View {
+    let label: String
+    let isLeft: Bool
+    let isPressed: Bool
+    let highlight: Color
+
+    var body: some View {
+        let shape = SwitchTriggerSilhouette(isLeft: isLeft)
+        ZStack {
+            if isPressed {
+                // Matches the pressed-hotspot treatment on the controller artwork.
+                shape
+                    .stroke(highlight.opacity(0.62), lineWidth: 5)
+                    .blur(radius: 7)
+            }
+            shape
+                .stroke(
+                    isPressed ? highlight.opacity(0.95) : KipTheme.textSecondary.opacity(0.75),
+                    lineWidth: isPressed ? 2.2 : 1.6
+                )
+                .shadow(color: isPressed ? highlight.opacity(0.90) : .clear, radius: 14)
+                .shadow(color: isPressed ? highlight.opacity(0.55) : .clear, radius: 4)
+            Text(label)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(isPressed ? highlight : KipTheme.textSecondary)
+                .shadow(color: isPressed ? highlight.opacity(0.65) : .clear, radius: 6)
+        }
+        .aspectRatio(155.0 / 78.0, contentMode: .fit)
+        .frame(maxWidth: .infinity)
+        .animation(.easeOut(duration: 0.12), value: isPressed)
+    }
+}
+
+/// Traced from the reference artwork: a nearly flat top, sloping left shoulder and rounded base.
+struct SwitchTriggerSilhouette: Shape {
+    let isLeft: Bool
+
+    func path(in rect: CGRect) -> Path {
+        func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+            CGPoint(
+                x: rect.minX + (isLeft ? x : 1 - x) * rect.width,
+                y: rect.minY + y * rect.height
+            )
+        }
+
+        var path = Path()
+        path.move(to: point(0, 0.80))
+        path.addCurve(
+            to: point(0.46, 0),
+            control1: point(0.02, 0.40),
+            control2: point(0.18, 0.03)
+        )
+        path.addLine(to: point(0.90, 0))
+        path.addCurve(
+            to: point(1, 0.12),
+            control1: point(0.975, 0),
+            control2: point(1, 0.045)
+        )
+        path.addLine(to: point(1, 0.86))
+        path.addQuadCurve(
+            to: point(0.88, 1),
+            control: point(1, 0.97)
+        )
+        path.addLine(to: point(0.12, 1))
+        path.addQuadCurve(
+            to: point(0, 0.88),
+            control: point(0, 0.97)
+        )
+        path.closeSubpath()
+        return path
     }
 }
 
