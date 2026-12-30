@@ -62,74 +62,84 @@ public struct KipControllerTesterBrowserView: View {
         }
     }
 
-    // MARK: Tabs + status
+    // MARK: Connected controllers + status
 
     private var tabAndStatusRow: some View {
-        HStack(alignment: .top, spacing: 16) {
-            HStack(spacing: 12) {
-                PlatformTabCard(brand: .xbox, isSelected: true, isEnabled: true)
-                PlatformTabCard(brand: .playStation, isSelected: false, isEnabled: false)
-                PlatformTabCard(brand: .switch, isSelected: false, isEnabled: false)
+        HStack(alignment: .center, spacing: 16) {
+            if model.devices.isEmpty {
+                Text("当前电脑没有已连接的手柄")
+                    .font(.system(size: 12.5))
+                    .foregroundStyle(KipTheme.textTertiary)
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 12) {
+                        ForEach(model.devices) { device in
+                            ConnectedDeviceCard(
+                                device: device,
+                                isSelected: device.id == model.selectedDeviceID
+                            ) {
+                                model.selectedDeviceID = device.id
+                            }
+                        }
+                    }
+                }
+                .fixedSize(horizontal: true, vertical: false)
             }
-            Spacer()
-            VStack(alignment: .trailing, spacing: 8) {
-                StatusCapsule(device: model.selectedDevice)
-                DevicePicker(model: model)
-            }
+            Spacer(minLength: 12)
+            StatusCapsule(device: model.selectedDevice)
         }
     }
 }
 
-struct PlatformTabCard: View {
-    let brand: ControllerBrand
+/// One card per controller currently connected to this Mac (not a platform category tab).
+struct ConnectedDeviceCard: View {
+    let device: ControllerDeviceInfo
     let isSelected: Bool
-    let isEnabled: Bool
+    let onSelect: () -> Void
 
     var body: some View {
-        VStack(spacing: 5) {
-            tabIcon
-                .frame(height: 30)
-            Text(brand.displayName)
-                .font(.system(size: 12, weight: isSelected ? .semibold : .medium))
-                .foregroundStyle(labelColor)
+        Button(action: onSelect) {
+            VStack(spacing: 5) {
+                deviceThumbnail
+                    .frame(height: 30)
+                Text(device.name)
+                    .font(.system(size: 11.5, weight: isSelected ? .semibold : .medium))
+                    .foregroundStyle(isSelected ? KipTheme.textPrimary : KipTheme.textSecondary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
+            .padding(.horizontal, 14)
+            .frame(minWidth: 136, maxWidth: 190, minHeight: 72, maxHeight: 72)
+            .background(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(isSelected ? KipTheme.raisedFill : Color.white.opacity(0.03))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(
+                        isSelected ? KipTheme.raisedStroke : KipTheme.cardStroke.opacity(0.7),
+                        lineWidth: 1
+                    )
+            )
+            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
-        .padding(.vertical, 9)
-        .padding(.horizontal, 12)
-        .frame(width: 136, height: 72)
-        .background(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(isSelected ? KipTheme.raisedFill : Color.white.opacity(0.03))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(
-                    isSelected ? KipTheme.raisedStroke : KipTheme.cardStroke.opacity(0.7),
-                    lineWidth: 1
-                )
-        )
-        .opacity(isEnabled ? 1 : 0.55)
-        .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .buttonStyle(.plain)
     }
 
     @ViewBuilder
-    private var tabIcon: some View {
-        if brand == .xbox, let image = ControllerArt.xsxImage() {
+    private var deviceThumbnail: some View {
+        if device.brand == .xbox, let image = ControllerArt.xsxImage() {
             Image(nsImage: image)
                 .resizable()
                 .interpolation(.high)
                 .aspectRatio(contentMode: .fit)
                 .frame(height: 30)
-                .opacity(isSelected ? 1 : 0.7)
+                .opacity(isSelected ? 1 : 0.75)
         } else {
             Image(systemName: "gamecontroller.fill")
                 .font(.system(size: 22))
                 .foregroundStyle(KipTheme.textTertiary)
         }
-    }
-
-    private var labelColor: Color {
-        if isSelected { return KipTheme.textPrimary }
-        return isEnabled ? KipTheme.textSecondary : KipTheme.textTertiary
     }
 }
 
@@ -180,35 +190,6 @@ struct StatusCapsule: View {
     }
 }
 
-struct DevicePicker: View {
-    @Bindable var model: ControllerTesterModel
-
-    var body: some View {
-        if model.devices.isEmpty {
-            Text("未连接手柄")
-                .font(.system(size: 12.5))
-                .foregroundStyle(KipTheme.textTertiary)
-                .padding(.trailing, 4)
-        } else {
-            Picker(
-                "手柄",
-                selection: Binding(
-                    get: { model.selectedDeviceID },
-                    set: { model.selectedDeviceID = $0 }
-                )
-            ) {
-                ForEach(model.devices) { device in
-                    Text(device.name).tag(Optional(device.id))
-                }
-            }
-            .pickerStyle(.menu)
-            .labelsHidden()
-            .fixedSize()
-            .font(.system(size: 12.5))
-        }
-    }
-}
-
 struct EmptyStateCard: View {
     var body: some View {
         VStack(spacing: 12) {
@@ -221,6 +202,7 @@ struct EmptyStateCard: View {
             Text("请通过蓝牙或 USB 连接 Xbox Series X|S 手柄，连接后会自动出现在上方列表")
                 .font(.system(size: 12.5))
                 .foregroundStyle(KipTheme.textSecondary)
+
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .testerCard()
