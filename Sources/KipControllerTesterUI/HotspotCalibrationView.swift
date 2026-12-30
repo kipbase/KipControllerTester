@@ -63,6 +63,9 @@ public struct HotspotCalibrationView: View {
     @State private var resizeOrigin: ButtonHotspot?
     @State private var statusMessage = ""
     @State private var keyMonitor: Any?
+    @State private var diameterText = ""
+    @State private var widthText = ""
+    @State private var heightText = ""
 
     private var saveURL: URL {
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
@@ -91,7 +94,11 @@ public struct HotspotCalibrationView: View {
         .frame(minWidth: 1120, minHeight: 760)
         .onAppear {
             loadSaved()
+            syncSizeFields()
             installKeyMonitor()
+        }
+        .onChange(of: selected) { _, _ in
+            syncSizeFields()
         }
         .onDisappear {
             if let keyMonitor {
@@ -190,13 +197,14 @@ public struct HotspotCalibrationView: View {
                 case .switchPro: switchSpots
                 }
                 selected = list.first?.button
+                syncSizeFields()
             }
 
             VStack(alignment: .leading, spacing: 6) {
                 Text("操作")
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(KipTheme.textPrimary)
-                Text("1. 在列表或图上点选要调的按键\n2. 拖动框子移动位置\n3. 拖动框子右下角绿色圆点调整大小\n4. 方向键微调 1 像素，Shift + 方向键一次 10 像素\n5. 两个手柄都调好后点“保存对齐结果”")
+                Text("1. 在列表或图上点选要调的按键\n2. 拖动框子移动位置\n3. 拖动框子右下角绿色圆点调整大小\n4. 方向键微调 1 像素，Shift + 方向键一次 10 像素\n5. 也可在下方直接输入直径 / 宽高像素，让相似按键保持相同大小\n6. 全部调好后点“保存对齐结果”")
                     .font(.system(size: 12))
                     .foregroundStyle(KipTheme.textSecondary)
                     .lineSpacing(3)
@@ -219,6 +227,7 @@ public struct HotspotCalibrationView: View {
 
             if let selectedSpot {
                 coordinateReadout(selectedSpot)
+                sizeEditor(selectedSpot)
             }
 
             if !statusMessage.isEmpty {
@@ -294,6 +303,98 @@ public struct HotspotCalibrationView: View {
             )
     }
 
+    private func sizeEditor(_ spot: ButtonHotspot) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("尺寸（原图像素）")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(KipTheme.textSecondary)
+            switch spot.kind {
+            case .circle:
+                sizeField("直径", text: $diameterText)
+            case .roundedRect:
+                HStack(spacing: 10) {
+                    sizeField("宽", text: $widthText)
+                    sizeField("高", text: $heightText)
+                }
+            }
+            Text("输入后即时生效，可用它把相似按键调成同一尺寸")
+                .font(.system(size: 10))
+                .foregroundStyle(KipTheme.textTertiary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 9)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(KipTheme.controlFill)
+        )
+        .onChange(of: diameterText) { _, _ in applySizeInput() }
+        .onChange(of: widthText) { _, _ in applySizeInput() }
+        .onChange(of: heightText) { _, _ in applySizeInput() }
+    }
+
+    private func sizeField(_ title: String, text: Binding<String>) -> some View {
+        HStack(spacing: 6) {
+            Text(title)
+                .font(.system(size: 12))
+                .foregroundStyle(KipTheme.textSecondary)
+            TextField("", text: text)
+                .textFieldStyle(.roundedBorder)
+                .font(.system(size: 12, design: .monospaced))
+                .multilineTextAlignment(.trailing)
+                .frame(minWidth: 54)
+            Text("px")
+                .font(.system(size: 11, design: .monospaced))
+                .foregroundStyle(KipTheme.textTertiary)
+        }
+    }
+
+    private func syncSizeFields() {
+        guard let spot = selectedSpot else {
+            diameterText = ""
+            widthText = ""
+            heightText = ""
+            return
+        }
+        let pixels = art.kind.pixelSize
+        switch spot.kind {
+        case let .circle(_, _, r):
+            diameterText = String(Int((r * 2 * pixels.width).rounded()))
+            widthText = ""
+            heightText = ""
+        case let .roundedRect(_, _, w, h):
+            widthText = String(Int((w * pixels.width).rounded()))
+            heightText = String(Int((h * pixels.height).rounded()))
+            diameterText = ""
+        }
+    }
+
+    private func applySizeInput() {
+        guard let spot = selectedSpot else { return }
+        let pixels = art.kind.pixelSize
+        switch spot.kind {
+        case let .circle(x, y, r):
+            guard let diameter = Double(diameterText), diameter >= 4 else { return }
+            let newRadius = max(0.002, min(0.5, (diameter / 2) / pixels.width))
+            if abs(newRadius - r) > 0.00001 {
+                updateSpot(ButtonHotspot(button: spot.button, kind: .circle(x: x, y: y, r: newRadius)))
+            }
+        case let .roundedRect(x, y, w, h):
+            var newWidth = w
+            var newHeight = h
+            if let width = Double(widthText), width >= 4 {
+                newWidth = max(0.004, min(1, width / pixels.width))
+            }
+            if let height = Double(heightText), height >= 4 {
+                newHeight = max(0.004, min(1, height / pixels.height))
+            }
+            if abs(newWidth - w) > 0.00001 || abs(newHeight - h) > 0.00001 {
+                updateSpot(ButtonHotspot(button: spot.button, kind: .roundedRect(x: x, y: y, w: newWidth, h: newHeight)))
+            }
+        }
+    }
+
     // MARK: - Layout helpers
 
     private var sortedSpots: [ButtonHotspot] {
@@ -354,13 +455,14 @@ public struct HotspotCalibrationView: View {
                 guard let origin = resizeOrigin else { return }
                 switch origin.kind {
                 case let .circle(x, y, r):
-                    let newRadius = max(0.01, r + value.translation.width / artSize.width)
+                    let newRadius = max(0.002, r + value.translation.width / artSize.width)
                     updateSpot(ButtonHotspot(button: origin.button, kind: .circle(x: x, y: y, r: newRadius)))
                 case let .roundedRect(x, y, w, h):
-                    let newWidth = max(0.015, w + 2 * value.translation.width / artSize.width)
-                    let newHeight = max(0.015, h + 2 * value.translation.height / artSize.height)
+                    let newWidth = max(0.004, w + 2 * value.translation.width / artSize.width)
+                    let newHeight = max(0.004, h + 2 * value.translation.height / artSize.height)
                     updateSpot(ButtonHotspot(button: origin.button, kind: .roundedRect(x: x, y: y, w: newWidth, h: newHeight)))
                 }
+                syncSizeFields()
             }
             .onEnded { _ in resizeOrigin = nil }
     }
@@ -385,6 +487,8 @@ public struct HotspotCalibrationView: View {
     private func installKeyMonitor() {
         guard keyMonitor == nil else { return }
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            // Let text fields receive arrow keys while editing pixel sizes.
+            if NSApp.keyWindow?.firstResponder is NSTextView { return event }
             let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
             guard flags.intersection([.command, .control, .option]).isEmpty else { return event }
             let step: CGFloat = flags.contains(.shift) ? 10 : 1
