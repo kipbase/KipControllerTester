@@ -96,8 +96,12 @@ public enum KipTheme {
         dark: NSColor.white.withAlphaComponent(0.32)
     )
     public static let selectionRing = adaptive(
-        light: NSColor.black.withAlphaComponent(0.55),
+        light: NSColor.black.withAlphaComponent(0.74),
         dark: NSColor.white.withAlphaComponent(0.92)
+    )
+    public static let glassSelectionTint = adaptive(
+        light: rgba(0.24, 0.37, 0.55, 0.12),
+        dark: rgba(0.66, 0.73, 0.82, 0.12)
     )
     public static let calibrationOutline = adaptive(
         light: NSColor.black.withAlphaComponent(0.48),

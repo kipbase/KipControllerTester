@@ -653,7 +653,7 @@ struct FooterStatsView: View {
         }
         .padding(.vertical, 14)
         .frame(maxWidth: .infinity)
-        .testerCard(cornerRadius: 14)
+        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
     private var statDivider: some View {

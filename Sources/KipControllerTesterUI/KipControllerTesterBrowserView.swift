@@ -79,20 +79,16 @@ public struct KipControllerTesterBrowserView: View {
                         .font(.system(size: 13.5, weight: .medium))
                         .foregroundStyle(KipTheme.textSecondary)
                         .frame(width: 26, height: 26)
-                        .background(
-                            RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                .fill(KipTheme.controlFill)
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                .strokeBorder(KipTheme.cardStroke, lineWidth: 1)
-                        )
-                        .contentShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                        .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
                 .help(L10n.t("设置", "Settings"))
                 .accessibilityLabel(L10n.t("设置", "Settings"))
             }
+            .padding(.leading, 6)
+            .padding(.trailing, 4)
+            .padding(.vertical, 4)
+            .glassEffect(.regular, in: Capsule())
         }
     }
 
@@ -140,9 +136,9 @@ struct HighlightColorPicker: View {
                         .overlay {
                             if isSelected {
                                 Circle()
-                                    .strokeBorder(Color.white.opacity(0.92), lineWidth: 1.5)
+                                    .strokeBorder(KipTheme.selectionRing, lineWidth: 1.6)
                                     .padding(1)
-                                    .shadow(color: option.color.opacity(0.9), radius: 5)
+                                    .shadow(color: option.color.opacity(0.65), radius: 4)
                             }
                         }
                         .contentShape(Circle())
@@ -153,10 +149,9 @@ struct HighlightColorPicker: View {
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
         }
-        .padding(.horizontal, 9)
+        .padding(.horizontal, 10)
         .padding(.vertical, 4)
-        .background(Capsule().fill(KipTheme.cardFill))
-        .overlay(Capsule().strokeBorder(KipTheme.cardStroke, lineWidth: 1))
+        .glassEffect(.regular.interactive(), in: Capsule())
     }
 }
 
@@ -179,16 +174,23 @@ struct ConnectedDeviceCard: View {
             }
             .padding(.horizontal, 14)
             .frame(minWidth: 136, maxWidth: 190, minHeight: 72, maxHeight: 72)
-            .background(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(isSelected ? KipTheme.raisedFill : KipTheme.subtleFill)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .strokeBorder(
-                        isSelected ? KipTheme.raisedStroke : KipTheme.cardStroke.opacity(0.7),
-                        lineWidth: 1
-                    )
+            .background {
+                if !isSelected {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .fill(KipTheme.subtleFill)
+                }
+            }
+            .overlay {
+                if !isSelected {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .strokeBorder(KipTheme.cardStroke.opacity(0.7), lineWidth: 1)
+                }
+            }
+            .glassEffect(
+                isSelected
+                    ? .regular.tint(KipTheme.glassSelectionTint).interactive()
+                    : .identity,
+                in: RoundedRectangle(cornerRadius: 14, style: .continuous)
             )
             .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
@@ -234,8 +236,7 @@ struct StatusCapsule: View {
         .foregroundStyle(KipTheme.textPrimary)
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
-        .background(Capsule().fill(KipTheme.cardFill))
-        .overlay(Capsule().strokeBorder(KipTheme.cardStroke, lineWidth: 1))
+        .glassEffect(.regular, in: Capsule())
     }
 
 
