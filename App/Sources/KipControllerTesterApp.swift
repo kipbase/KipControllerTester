@@ -81,5 +81,12 @@ struct KipControllerTesterApp: App {
             }
         }
         .defaultSize(width: 1280, height: 840)
+        .commands {
+            CommandGroup(replacing: .appInfo) {
+                Button(L10n.t("关于 KipControllerTester", "About KipControllerTester")) {
+                    AboutWindowController.shared.show()
+                }
+            }
+        }
     }
 }

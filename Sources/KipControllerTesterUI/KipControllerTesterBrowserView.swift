@@ -34,6 +34,11 @@ public struct KipControllerTesterBrowserView: View {
                     SettingsWindowController.shared.show()
                 }
             }
+            if ProcessInfo.processInfo.environment["KIPCONTROLLERTESTER_OPEN_ABOUT"] != nil {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                    AboutWindowController.shared.show()
+                }
+            }
         }
         .onChange(of: settings.appearance) { _, _ in
             settings.applyAppearance()
@@ -56,22 +61,7 @@ public struct KipControllerTesterBrowserView: View {
             Spacer(minLength: 16)
             HighlightColorPicker()
                 .padding(.trailing, 22)
-            HStack(spacing: 9) {
-                RoundedRectangle(cornerRadius: 7, style: .continuous)
-                    .fill(KipTheme.controlFill)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 7, style: .continuous)
-                            .strokeBorder(KipTheme.cardStroke, lineWidth: 1)
-                    )
-                    .overlay(
-                        Text("K")
-                            .font(.system(size: 13, weight: .bold))
-                            .foregroundStyle(KipTheme.textPrimary)
-                    )
-                    .frame(width: 24, height: 24)
-                Text("KipControllerTester")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(KipTheme.textPrimary.opacity(0.9))
+            HStack(spacing: 2) {
                 Button {
                     SettingsWindowController.shared.show()
                 } label: {
@@ -84,9 +74,20 @@ public struct KipControllerTesterBrowserView: View {
                 .buttonStyle(.plain)
                 .help(L10n.t("设置", "Settings"))
                 .accessibilityLabel(L10n.t("设置", "Settings"))
+                Button {
+                    AboutWindowController.shared.show()
+                } label: {
+                    Image(systemName: "info.circle")
+                        .font(.system(size: 13.5, weight: .medium))
+                        .foregroundStyle(KipTheme.textSecondary)
+                        .frame(width: 26, height: 26)
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .help(L10n.t("关于", "About"))
+                .accessibilityLabel(L10n.t("关于", "About"))
             }
-            .padding(.leading, 6)
-            .padding(.trailing, 4)
+            .padding(.horizontal, 4)
             .padding(.vertical, 4)
             .glassEffect(.regular, in: Capsule())
         }
