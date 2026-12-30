@@ -148,10 +148,12 @@ struct StatusCapsule: View {
                     .font(.system(size: 12, weight: .medium))
                 Text("已连接")
                     .font(.system(size: 12.5, weight: .medium))
-                Text("·")
-                    .foregroundStyle(KipTheme.textTertiary)
-                Text(device.transport.displayName)
-                    .font(.system(size: 12.5))
+                if device.transport != .unknown {
+                    Text("·")
+                        .foregroundStyle(KipTheme.textTertiary)
+                    Text(device.transport.displayName)
+                        .font(.system(size: 12.5))
+                }
                 if let battery = device.battery, battery.level > 0 {
                     Text("·")
                         .foregroundStyle(KipTheme.textTertiary)

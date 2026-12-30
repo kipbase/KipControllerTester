@@ -19,6 +19,7 @@ public final class GameControllerInputProvider: ControllerInputProvider {
     private var rumbleEngines: [String: RumbleEngine] = [:]
     private var originalLightColors: [String: GCColor] = [:]
     private var observers: [NSObjectProtocol] = []
+    private var transportRefreshTask: Task<Void, Never>?
     private var isStarted = false
     private let log = Logger(subsystem: "com.kipbase.KipControllerTester", category: "input")
 
@@ -54,6 +55,8 @@ public final class GameControllerInputProvider: ControllerInputProvider {
             NotificationCenter.default.removeObserver(observer)
         }
         observers.removeAll()
+        transportRefreshTask?.cancel()
+        transportRefreshTask = nil
 
         for (id, controller) in controllers {
             teardown(controller, id: id)
@@ -85,9 +88,30 @@ public final class GameControllerInputProvider: ControllerInputProvider {
             }
         }
 
+        publishDevices(for: current, allowTransportRetry: true)
+    }
+
+    /// Publishes the latest metadata. HID registry entries can appear a moment after
+    /// `GCControllerDidConnect`, so retry once when a transport is still unresolved.
+    private func publishDevices(for current: [GCController], allowTransportRetry: Bool) {
         let infos = current.map(Self.deviceInfo(for:))
         devices = infos
         onDevicesChanged?(infos)
+
+        guard allowTransportRetry,
+              transportRefreshTask == nil,
+              infos.contains(where: { $0.transport == .unknown })
+        else { return }
+
+        transportRefreshTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(500))
+            guard let self, !Task.isCancelled else { return }
+            self.transportRefreshTask = nil
+            guard self.isStarted else { return }
+            let updated = GCController.controllers()
+            guard !updated.isEmpty else { return }
+            self.publishDevices(for: updated, allowTransportRetry: false)
+        }
     }
 
     private func attach(_ controller: GCController, id: String) {

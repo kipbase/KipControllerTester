@@ -1,5 +1,6 @@
 import Foundation
 import GameController
+import IOKit
 import IOKit.hid
 
 /// Basic IOKit HID facts for a connected controller.
@@ -14,8 +15,9 @@ struct HIDControllerIdentity: Sendable {
 /// HID metadata.
 ///
 /// GameController's `GCController` has no transport or VID/PID properties, but the underlying
-/// HID device exposes them. We list HID devices for the major controller vendors and match by
-/// product name/category, falling back to vendor hints and single-device matches.
+/// HID device exposes them in the IORegistry. We read the registry directly instead of opening
+/// `IOHIDManager`: opening a HID manager requires Input Monitoring permission and fails for
+/// non-interactive apps, while registry metadata is readable without any TCC prompt.
 enum HIDTransportLookup {
     private static let vendorIDs: [Int] = [
         0x045E, // Microsoft (Xbox)
@@ -97,35 +99,108 @@ enum HIDTransportLookup {
     }
 
     private static func connectedDevices() -> [HIDControllerIdentity] {
-        let manager = IOHIDManagerCreate(kCFAllocatorDefault, IOOptionBits(kIOHIDOptionsTypeNone))
-        IOHIDManagerSetDeviceMatching(manager, nil)
-        guard IOHIDManagerOpen(manager, IOOptionBits(kIOHIDOptionsTypeNone)) == kIOReturnSuccess else {
-            return []
-        }
-        defer { IOHIDManagerClose(manager, IOOptionBits(kIOHIDOptionsTypeNone)) }
+        var iterator: io_iterator_t = 0
+        let result = IOServiceGetMatchingServices(
+            kIOMainPortDefault,
+            IOServiceMatching("IOHIDDevice"),
+            &iterator
+        )
+        guard result == KERN_SUCCESS else { return [] }
+        defer { IOObjectRelease(iterator) }
 
-        guard let devices = IOHIDManagerCopyDevices(manager) as? Set<IOHIDDevice> else {
-            return []
-        }
-        return devices.compactMap { device in
-            let vendorID = (IOHIDDeviceGetProperty(device, kIOHIDVendorIDKey as CFString) as? Int) ?? 0
-            let usagePage = (IOHIDDeviceGetProperty(device, kIOHIDPrimaryUsagePageKey as CFString) as? Int) ?? 0
-            let usage = (IOHIDDeviceGetProperty(device, kIOHIDPrimaryUsageKey as CFString) as? Int) ?? 0
+        var identities: [HIDControllerIdentity] = []
+        var seen = Set<String>()
+
+        while case let service = IOIteratorNext(iterator), service != 0 {
+            defer { IOObjectRelease(service) }
+            guard let properties = registryProperties(of: service) else { continue }
+
+            let vendorID = intProperty(properties, "VendorID")
+            let usagePage = intProperty(properties, "PrimaryUsagePage")
+            let usage = intProperty(properties, "PrimaryUsage")
             let isGamepad = usagePage == 0x01 && (usage == 0x04 || usage == 0x05)
-            guard vendorIDs.contains(vendorID) || isGamepad else { return nil }
+            guard vendorIDs.contains(vendorID) || isGamepad else { continue }
 
-            let rawTransport = IOHIDDeviceGetProperty(device, kIOHIDTransportKey as CFString) as? String ?? ""
-            let transport = map(rawTransport)
-            guard transport != .unknown else { return nil }
-            let productID = (IOHIDDeviceGetProperty(device, kIOHIDProductIDKey as CFString) as? Int) ?? 0
-            let product = IOHIDDeviceGetProperty(device, kIOHIDProductKey as CFString) as? String ?? ""
-            return HIDControllerIdentity(
+            let rawTransport = stringProperty(properties, "Transport")
+            var transport = map(rawTransport)
+            if transport == .unknown {
+                transport = inferTransport(from: service)
+            }
+            guard transport != .unknown else { continue }
+
+            let productID = intProperty(properties, "ProductID")
+            let product = stringProperty(properties, "Product")
+            let key = "\(vendorID)-\(productID)-\(product.lowercased())-\(transport.rawValue)"
+            guard seen.insert(key).inserted else { continue }
+
+            identities.append(HIDControllerIdentity(
                 vendorID: vendorID,
                 productID: productID,
                 product: product,
                 transport: transport
-            )
+            ))
         }
+        return identities
+    }
+
+    private static func registryProperties(of service: io_registry_entry_t) -> [String: Any]? {
+        var unmanaged: Unmanaged<CFMutableDictionary>?
+        guard IORegistryEntryCreateCFProperties(
+            service,
+            &unmanaged,
+            kCFAllocatorDefault,
+            0
+        ) == KERN_SUCCESS, let dictionary = unmanaged?.takeRetainedValue() as? [String: Any] else {
+            return nil
+        }
+        return dictionary
+    }
+
+    private static func intProperty(_ properties: [String: Any], _ key: String) -> Int {
+        if let value = properties[key] as? Int { return value }
+        if let value = properties[key] as? NSNumber { return value.intValue }
+        return 0
+    }
+
+    private static func stringProperty(_ properties: [String: Any], _ key: String) -> String {
+        (properties[key] as? String) ?? ""
+    }
+
+    /// Walks up the IOService plane when the HID node itself has no transport property.
+    private static func inferTransport(from service: io_registry_entry_t) -> ControllerTransport {
+        var current = service
+        IOObjectRetain(current)
+        defer { IOObjectRelease(current) }
+
+        for _ in 0..<6 {
+            if let raw = IORegistryEntryCreateCFProperty(
+                current,
+                "Transport" as CFString,
+                kCFAllocatorDefault,
+                0
+            )?.takeRetainedValue() as? String {
+                let mapped = map(raw)
+                if mapped != .unknown { return mapped }
+            }
+
+            var classBuffer = [CChar](repeating: 0, count: 128)
+            let classResult = classBuffer.withUnsafeMutableBufferPointer { buffer in
+                IOObjectGetClass(current, buffer.baseAddress)
+            }
+            if classResult == KERN_SUCCESS {
+                let className = String(cString: classBuffer).lowercased()
+                if className.contains("bluetooth") { return .bluetooth }
+                if className.contains("usb") { return .usb }
+            }
+
+            var parent: io_registry_entry_t = 0
+            guard IORegistryEntryGetParentEntry(current, kIOServicePlane, &parent) == KERN_SUCCESS else {
+                break
+            }
+            IOObjectRelease(current)
+            current = parent
+        }
+        return .unknown
     }
 
     static func map(_ rawTransport: String) -> ControllerTransport {
