@@ -22,13 +22,13 @@ struct KipControllerTesterApp: App {
         switch mockMode {
         case "1", "all", "animated":
             let mock = MockControllerInputProvider.xboxSeriesX(
-                rumbleLocations: [.whole, .leftHandle, .rightHandle]
+                rumbleLocations: Self.xboxRumbleLocations
             )
             mock.demoStyle = demoStyle(for: mockMode)
             return mock
         case "extra", "extra-all", "extra-animated":
             let mock = MockControllerInputProvider.xboxSeriesX(
-                rumbleLocations: [.whole, .leftHandle, .rightHandle],
+                rumbleLocations: Self.xboxRumbleLocations,
                 extraButtons: [
                     ExtraButton(id: "mock-extra-1", index: 1),
                     ExtraButton(id: "mock-extra-2", index: 2),
@@ -39,7 +39,7 @@ struct KipControllerTesterApp: App {
             return mock
         case "elite", "elite-all", "elite-animated":
             let base = MockControllerInputProvider.xboxSeriesX(
-                rumbleLocations: [.whole, .leftHandle, .rightHandle]
+                rumbleLocations: Self.xboxRumbleLocations
             )
             var device = base.devices[0]
             device.id = "mock-elite-series2"
@@ -65,7 +65,7 @@ struct KipControllerTesterApp: App {
             return mock
         case "both":
             let xbox = MockControllerInputProvider.xboxSeriesX(
-                rumbleLocations: [.whole, .leftHandle, .rightHandle]
+                rumbleLocations: Self.xboxRumbleLocations
             )
             let dualSense = MockControllerInputProvider.dualSense(
                 rumbleLocations: [.whole, .leftHandle, .rightHandle]
@@ -77,7 +77,7 @@ struct KipControllerTesterApp: App {
             return mock
         case "triple", "triple-all":
             let xbox = MockControllerInputProvider.xboxSeriesX(
-                rumbleLocations: [.whole, .leftHandle, .rightHandle]
+                rumbleLocations: Self.xboxRumbleLocations
             )
             let dualSense = MockControllerInputProvider.dualSense(
                 rumbleLocations: [.whole, .leftHandle, .rightHandle]
@@ -97,6 +97,11 @@ struct KipControllerTesterApp: App {
         }
     }
 
+    /// Xbox pads have independent grip motors plus LT / RT impulse-trigger motors.
+    private static let xboxRumbleLocations: Set<ControllerRumbleLocation> = [
+        .whole, .leftHandle, .rightHandle, .leftTrigger, .rightTrigger,
+    ]
+
     /// Seven mock controllers for checking the device strip and mixed extra-button layouts:
     /// three standard controllers without extras and four with extra buttons.
     private static func manyMockDevices() -> [ControllerDeviceInfo] {
@@ -109,7 +114,7 @@ struct KipControllerTesterApp: App {
             extras: Int = 0
         ) -> ControllerDeviceInfo {
             let provider = MockControllerInputProvider.xboxSeriesX(
-                rumbleLocations: [.whole, .leftHandle, .rightHandle],
+                rumbleLocations: Self.xboxRumbleLocations,
                 extraButtons: (1...max(extras, 1)).prefix(extras).map {
                     ExtraButton(id: "\(id)-extra-\($0)", index: $0)
                 }
