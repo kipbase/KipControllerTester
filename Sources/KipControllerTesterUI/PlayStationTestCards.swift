@@ -315,6 +315,7 @@ struct MotionCard: View {
             Text(L10n.t("旋转或倾斜手柄查看读数变化", "Rotate or tilt the controller to see the readings change"))
                 .font(.system(size: 10.5))
                 .foregroundStyle(KipTheme.textTertiary)
+                .frame(maxWidth: .infinity, alignment: .center)
         }
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)

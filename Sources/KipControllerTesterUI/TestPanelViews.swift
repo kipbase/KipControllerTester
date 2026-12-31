@@ -524,14 +524,13 @@ struct ExtraButtonsCard: View {
         VStack(alignment: .leading, spacing: 14) {
             CardHeader(title: L10n.t("额外按键", "Extra Buttons"))
 
-            VStack(spacing: 12) {
-                ForEach(Array(stride(from: 0, to: buttons.count, by: 2)), id: \.self) { index in
-                    HStack(spacing: 12) {
-                        tile(for: buttons[index])
-                        if index + 1 < buttons.count {
-                            tile(for: buttons[index + 1])
-                        }
-                    }
+            LazyVGrid(
+                columns: Array(repeating: GridItem(.flexible(minimum: 0), spacing: 8), count: 4),
+                alignment: .leading,
+                spacing: 8
+            ) {
+                ForEach(buttons) { button in
+                    tile(for: button)
                 }
             }
 
@@ -549,7 +548,7 @@ struct ExtraButtonsCard: View {
         let isPressed = pressed.contains(button.id)
         let highlight = palette.color
         let shape = RoundedRectangle(cornerRadius: 11, style: .continuous)
-        return Text(L10n.t("额外 \(button.index)", "Extra \(button.index)"))
+        return Text("B\(button.index)")
             .font(.system(size: 13, weight: .medium))
             .foregroundStyle(isPressed ? highlight : KipTheme.textSecondary)
             .lineLimit(1)
