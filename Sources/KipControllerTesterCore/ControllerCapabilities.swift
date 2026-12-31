@@ -115,6 +115,11 @@ public struct ControllerCapabilities: Equatable, Sendable {
         rumbleLocations: [.whole]
     )
 
+    /// Official Xbox Elite buttons: standard layout, Share (Series 2) and the four paddles.
+    public static let xboxElitePaddles: Set<ControllerButton> = [
+        .paddle1, .paddle2, .paddle3, .paddle4,
+    ]
+
     /// DualSense buttons exposed by `GCDualSenseGamepad`: face buttons, d-pad, L1/R1, L3/R3,
     /// Options (menu), Create (view), PS (home) and the touchpad click.
     public static let dualSenseButtons: Set<ControllerButton> = [

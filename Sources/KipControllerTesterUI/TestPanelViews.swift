@@ -123,13 +123,14 @@ struct ArtworkCard: View {
 
                 Spacer(minLength: 10)
 
+                let isElite = device.model.isXboxElite
                 ControllerArtView(
                     pressedButtons: snapshot.buttons,
                     art: ControllerArt.Kind.artwork(for: device.model),
                     highlight: HighlightPalette.shared.color
                 )
-                    .frame(maxWidth: 540, maxHeight: 430)
-                    .padding(.horizontal, 24)
+                    .frame(maxWidth: isElite ? 680 : 540, maxHeight: 430)
+                    .padding(.horizontal, isElite ? 8 : 24)
 
                 Spacer(minLength: 14)
             } else {

@@ -85,7 +85,7 @@ public struct HotspotCalibrationView: View {
         }
     }
 
-    private static let currentRevision = 4
+    private static let currentRevision = 5
 
     private let palette = HighlightPalette.shared
     private let settings = AppSettings.shared
@@ -961,7 +961,7 @@ public struct HotspotCalibrationView: View {
         let loadedXbox = accept(export.xboxSeriesX, over: ControllerArt.xsxHotspots)
         if !loadedDual.isEmpty { dualSpots = loadedDual }
         if !loadedXbox.isEmpty { xboxSpots = loadedXbox }
-        if let savedElite = export.xboxElite {
+        if let savedElite = export.xboxElite, (export.revision ?? 0) >= 5 {
             let loadedElite = accept(savedElite, over: ControllerArt.eliteHotspots)
             if !loadedElite.isEmpty { eliteSpots = loadedElite }
         }

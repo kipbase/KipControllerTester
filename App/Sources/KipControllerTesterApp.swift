@@ -45,6 +45,7 @@ struct KipControllerTesterApp: App {
             device.id = "mock-elite-series2"
             device.name = "Xbox Elite Wireless Controller Series 2"
             device.model = .xboxEliteSeries2
+            device.capabilities.buttons.formUnion(ControllerCapabilities.xboxElitePaddles)
             device.transport = .bluetooth
             device.battery = ControllerBattery(level: 0.72, state: .discharging)
             let mock = MockControllerInputProvider(devices: [device])

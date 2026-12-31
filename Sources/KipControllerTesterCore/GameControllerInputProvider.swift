@@ -118,15 +118,19 @@ public final class GameControllerInputProvider: ControllerInputProvider {
     private func attach(_ controller: GCController, id: String) {
         controllers[id] = controller
         controller.handlerQueue = .main
+        let includesElitePaddles: Bool
         if let gamepad = controller.extendedGamepad {
             let hid = HIDTransportLookup.identity(for: controller)
             let brand = Self.brand(for: controller, hid: hid)
             let model = Self.model(for: controller, brand: brand, hid: hid)
+            includesElitePaddles = model.isXboxElite
             extraButtonInputs[id] = Self.extraButtonEntries(
                 for: controller,
                 gamepad: gamepad,
                 includeXboxPaddles: !model.isXboxElite
             )
+        } else {
+            includesElitePaddles = false
         }
         controller.extendedGamepad?.valueChangedHandler = { [weak self, weak controller] gamepad, _ in
             guard let controller else { return }
@@ -136,7 +140,8 @@ public final class GameControllerInputProvider: ControllerInputProvider {
                     from: gamepad,
                     controller: controller,
                     timestamp: CACurrentMediaTime(),
-                    extraButtonInputs: self.extraButtonInputs[id] ?? []
+                    extraButtonInputs: self.extraButtonInputs[id] ?? [],
+                    includeXboxPaddles: includesElitePaddles
                 )
                 self.onSnapshot?(id, snapshot)
             }
@@ -156,7 +161,8 @@ public final class GameControllerInputProvider: ControllerInputProvider {
                         from: gamepad,
                         controller: controller,
                         timestamp: CACurrentMediaTime(),
-                        extraButtonInputs: self.extraButtonInputs[id] ?? []
+                        extraButtonInputs: self.extraButtonInputs[id] ?? [],
+                        includeXboxPaddles: includesElitePaddles
                     )
                     self.onSnapshot?(id, snapshot)
                 }
@@ -292,7 +298,6 @@ public final class GameControllerInputProvider: ControllerInputProvider {
         let hid = HIDTransportLookup.identity(for: controller)
         let brand = brand(for: controller, hid: hid)
         let gamepad = controller.extendedGamepad
-        let xbox = gamepad as? GCXboxGamepad
         let dualSense = gamepad as? GCDualSenseGamepad
         let dualShock = gamepad as? GCDualShockGamepad
 
@@ -302,6 +307,17 @@ public final class GameControllerInputProvider: ControllerInputProvider {
         var extraButtons: [ExtraButton] = []
         if let gamepad {
             buttons = availableButtons(for: gamepad, controller: controller)
+            if model.isXboxElite, let xbox = gamepad as? GCXboxGamepad {
+                let paddles: [(ControllerButton, GCControllerButtonInput?)] = [
+                    (.paddle1, xbox.paddleButton1),
+                    (.paddle2, xbox.paddleButton2),
+                    (.paddle3, xbox.paddleButton3),
+                    (.paddle4, xbox.paddleButton4),
+                ]
+                for (button, input) in paddles where input != nil {
+                    buttons.insert(button)
+                }
+            }
             if includeExtraButtons {
                 extraButtons = Self.extraButtons(
                     for: controller,
@@ -551,7 +567,8 @@ public final class GameControllerInputProvider: ControllerInputProvider {
         from gamepad: GCExtendedGamepad,
         controller: GCController,
         timestamp: TimeInterval,
-        extraButtonInputs: [(id: String, input: GCControllerButtonInput)] = []
+        extraButtonInputs: [(id: String, input: GCControllerButtonInput)] = [],
+        includeXboxPaddles: Bool = false
     ) -> ControllerSnapshot {
         var buttons: Set<ControllerButton> = []
 
@@ -582,6 +599,18 @@ public final class GameControllerInputProvider: ControllerInputProvider {
 
         if let xbox = gamepad as? GCXboxGamepad, xbox.buttonShare?.isPressed == true {
             buttons.insert(.share)
+        }
+
+        if includeXboxPaddles, let xbox = gamepad as? GCXboxGamepad {
+            let paddles: [(ControllerButton, GCControllerButtonInput?)] = [
+                (.paddle1, xbox.paddleButton1),
+                (.paddle2, xbox.paddleButton2),
+                (.paddle3, xbox.paddleButton3),
+                (.paddle4, xbox.paddleButton4),
+            ]
+            for (button, input) in paddles where input?.isPressed == true {
+                buttons.insert(button)
+            }
         }
 
         var extraPressed: Set<String> = []

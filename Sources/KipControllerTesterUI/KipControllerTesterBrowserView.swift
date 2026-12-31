@@ -201,7 +201,7 @@ struct ConnectedDeviceCard: View {
     @ViewBuilder
     private var deviceThumbnail: some View {
         let art = ControllerArt.Kind.artwork(for: device.model)
-        if let image = art.image() {
+        if let image = art.thumbnailImage() {
             Image(nsImage: image)
                 .resizable()
                 .interpolation(.high)
