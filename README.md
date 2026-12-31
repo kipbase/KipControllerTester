@@ -13,7 +13,9 @@ Besides the standalone app, it ships as a reusable Swift Package (`KipController
 > whatever macOS exposes for each controller and degrades gracefully when a capability is
 > missing.
 
-![KipControllerTester main window](docs/images/screenshot-main.png)
+## Screenshots
+
+![KipControllerTester main window](docs/images/screenshot-en.png)
 
 ## Features
 
@@ -118,13 +120,6 @@ mixed with and without extra buttons), `both` (Xbox + DualSense), `triple` (all 
 - `KipControllerTesterPanelView(provider:deviceID:)` renders the test panel for one device
   (no browser chrome) and is the intended entry point for KipDeck's test window; the
   standalone app uses `KipControllerTesterBrowserView(provider:)`.
-
-## Docs
-
-- `docs/xbox-controller-test-scope.md` — what can be tested on Xbox pads (rumble / haptics,
-  trigger vibration, model detection) and the phase-1 scope.
-- `docs/roadmap-v1.md` — first-version plan and progress.
-- `docs/design/ui-mockup-calm.png` — approved calm dark UI design reference.
 
 ## License
 

@@ -11,7 +11,9 @@
 > KipControllerTester 是非官方工具，与 Microsoft、Sony、Nintendo 无关。它通过 Apple 的
 > GameController 框架读取手柄输入，只能展示 macOS 为各手柄暴露的能力；缺失的能力会自动降级，不会显示错误。
 
-![KipControllerTester 主界面](docs/images/screenshot-main.png)
+## 界面截图
+
+![KipControllerTester 主界面](docs/images/screenshot-zh-CN.png)
 
 ## 功能
 
@@ -87,12 +89,6 @@ open -n dist/KipControllerTester.app --env KIPCONTROLLERTESTER_MOCK_UI=1
 
 - 把 KipDeck 的 `ControllerHub` / `GamepadStateReading` 适配为 `ControllerInputProvider` 并传给公开视图，保证只有一方接管 `GCController.valueChangedHandler`。
 - `KipControllerTesterPanelView(provider:deviceID:)` 渲染单个设备的测试面板（不含浏览外壳），是 KipDeck 测试窗口的推荐入口；独立 App 使用 `KipControllerTesterBrowserView(provider:)`。
-
-## 文档
-
-- `docs/xbox-controller-test-scope.md` — Xbox 手柄可测试范围（震动 / 扳机震动 / 型号识别）与第一期范围。
-- `docs/roadmap-v1.md` — 第一版开发流程与进度。
-- `docs/design/ui-mockup-calm.png` — 已认可的沉稳版深色界面设计稿。
 
 ## 许可证
 
