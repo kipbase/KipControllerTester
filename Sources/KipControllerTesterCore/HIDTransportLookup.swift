@@ -83,6 +83,23 @@ enum HIDTransportLookup {
         return candidates.count == 1 ? candidates.first : nil
     }
 
+    /// Official Microsoft Xbox Elite models, identified by USB/Bluetooth product ID
+    /// (with a product-name fallback for firmware revisions not in the list).
+    static func eliteModel(for identity: HIDControllerIdentity?) -> ControllerModel? {
+        guard let identity, identity.vendorID == 0x045E else { return nil }
+        switch identity.productID {
+        case 0x02E3:
+            return .xboxEliteSeries1
+        case 0x0B00, 0x0B02, 0x0B05, 0x0B22:
+            return .xboxEliteSeries2
+        default:
+            break
+        }
+        let product = identity.product.lowercased()
+        guard product.contains("elite") else { return nil }
+        return product.contains("series 1") ? .xboxEliteSeries1 : .xboxEliteSeries2
+    }
+
     static func transport(for controller: GCController, brand: ControllerBrand) -> ControllerTransport {
         if let identity = identity(for: controller) {
             return identity.transport

@@ -6,12 +6,15 @@ import KipControllerTesterUI
 struct KipControllerTesterApp: App {
     private let provider: any ControllerInputProvider
     private let isCalibrationMode: Bool
+    private let calibrationArt: ControllerArt.Kind
     @State private var settings = AppSettings.shared
 
     init() {
         let environment = ProcessInfo.processInfo.environment
         let mockMode = environment["KIPCONTROLLERTESTER_MOCK_UI"] ?? ""
-        isCalibrationMode = environment["KIPCONTROLLERTESTER_CALIBRATE"] != nil
+        let calibrationMode = environment["KIPCONTROLLERTESTER_CALIBRATE"]
+        isCalibrationMode = calibrationMode != nil
+        calibrationArt = calibrationMode?.lowercased() == "elite" ? .xboxElite : .dualSense
         provider = Self.makeProvider(mockMode: mockMode)
     }
 
@@ -32,6 +35,19 @@ struct KipControllerTesterApp: App {
                     ExtraButton(id: "mock-extra-3", index: 3),
                 ]
             )
+            mock.demoStyle = demoStyle(for: mockMode)
+            return mock
+        case "elite", "elite-all", "elite-animated":
+            let base = MockControllerInputProvider.xboxSeriesX(
+                rumbleLocations: [.whole, .leftHandle, .rightHandle]
+            )
+            var device = base.devices[0]
+            device.id = "mock-elite-series2"
+            device.name = "Xbox Elite Wireless Controller Series 2"
+            device.model = .xboxEliteSeries2
+            device.transport = .bluetooth
+            device.battery = ControllerBattery(level: 0.72, state: .discharging)
+            let mock = MockControllerInputProvider(devices: [device])
             mock.demoStyle = demoStyle(for: mockMode)
             return mock
         case "dualsense", "dualsense-all", "dualsense-animated":
@@ -169,7 +185,7 @@ struct KipControllerTesterApp: App {
         let _ = settings.language
         WindowGroup("KipControllerTester") {
             if isCalibrationMode {
-                HotspotCalibrationView()
+                HotspotCalibrationView(initialArt: calibrationArt)
             } else {
                 KipControllerTesterBrowserView(provider: provider)
             }

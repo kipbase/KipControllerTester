@@ -12,7 +12,14 @@ public enum L10n {
 
 /// Mock devices keep a stable stored name; localize those known names live when the language changes.
 public func localizedDeviceName(_ name: String) -> String {
-    switch name {
+    let lower = name.lowercased()
+    if lower.contains("xbox elite") || name.contains("Elite 无线手柄") {
+        if lower.contains("series 1") || name.contains("1 代") {
+            return L10n.t("Xbox Elite 无线手柄 1 代", "Xbox Elite Wireless Controller Series 1")
+        }
+        return L10n.t("Xbox Elite 无线手柄 2 代", "Xbox Elite Wireless Controller Series 2")
+    }
+    return switch name {
     case "Xbox 无线手柄", "Xbox Wireless Controller":
         L10n.t("Xbox 无线手柄", "Xbox Wireless Controller")
     case "DualSense 无线手柄", "DualSense Wireless Controller":

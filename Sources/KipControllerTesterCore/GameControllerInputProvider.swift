@@ -119,7 +119,14 @@ public final class GameControllerInputProvider: ControllerInputProvider {
         controllers[id] = controller
         controller.handlerQueue = .main
         if let gamepad = controller.extendedGamepad {
-            extraButtonInputs[id] = Self.extraButtonEntries(for: controller, gamepad: gamepad)
+            let hid = HIDTransportLookup.identity(for: controller)
+            let brand = Self.brand(for: controller, hid: hid)
+            let model = Self.model(for: controller, brand: brand, hid: hid)
+            extraButtonInputs[id] = Self.extraButtonEntries(
+                for: controller,
+                gamepad: gamepad,
+                includeXboxPaddles: !model.isXboxElite
+            )
         }
         controller.extendedGamepad?.valueChangedHandler = { [weak self, weak controller] gamepad, _ in
             guard let controller else { return }
@@ -289,25 +296,18 @@ public final class GameControllerInputProvider: ControllerInputProvider {
         let dualSense = gamepad as? GCDualSenseGamepad
         let dualShock = gamepad as? GCDualShockGamepad
 
-        let model: ControllerModel
-        if dualSense != nil {
-            model = .dualSense
-        } else if dualShock != nil {
-            model = .dualShock4
-        } else if brand == .switch || hid?.vendorID == 0x057E {
-            model = .switchPro
-        } else if brand == .xbox {
-            model = .xbox(hasPaddles: xbox?.paddleButton1 != nil, hasShare: xbox?.buttonShare != nil)
-        } else {
-            model = .generic
-        }
+        let model = Self.model(for: controller, brand: brand, hid: hid)
 
         var buttons: Set<ControllerButton> = []
         var extraButtons: [ExtraButton] = []
         if let gamepad {
             buttons = availableButtons(for: gamepad, controller: controller)
             if includeExtraButtons {
-                extraButtons = Self.extraButtons(for: controller, gamepad: gamepad)
+                extraButtons = Self.extraButtons(
+                    for: controller,
+                    gamepad: gamepad,
+                    includeXboxPaddles: !model.isXboxElite
+                )
             }
         }
 
@@ -324,9 +324,18 @@ public final class GameControllerInputProvider: ControllerInputProvider {
             extraButtons: extraButtons
         )
 
+        let displayName: String
+        if model.isXboxElite && !(controller.vendorName?.lowercased().contains("elite") ?? false) {
+            displayName = model == .xboxEliteSeries1
+                ? "Xbox Elite Wireless Controller Series 1"
+                : "Xbox Elite Wireless Controller Series 2"
+        } else {
+            displayName = controller.vendorName ?? model.displayName
+        }
+
         return ControllerDeviceInfo(
             id: id(for: controller),
-            name: controller.vendorName ?? model.displayName,
+            name: displayName,
             vendorName: controller.vendorName,
             brand: brand,
             model: model,
@@ -334,6 +343,32 @@ public final class GameControllerInputProvider: ControllerInputProvider {
             battery: battery(for: controller),
             capabilities: capabilities
         )
+    }
+
+    static func model(
+        for controller: GCController,
+        brand: ControllerBrand,
+        hid: HIDControllerIdentity? = nil
+    ) -> ControllerModel {
+        let gamepad = controller.extendedGamepad
+        if gamepad is GCDualSenseGamepad { return .dualSense }
+        if gamepad is GCDualShockGamepad { return .dualShock4 }
+        if brand == .switch || hid?.vendorID == 0x057E { return .switchPro }
+        if brand == .xbox {
+            if let elite = HIDTransportLookup.eliteModel(for: hid) {
+                return elite
+            }
+            let xbox = gamepad as? GCXboxGamepad
+            let hasPaddles = xbox?.paddleButton1 != nil
+            let hasShare = xbox?.buttonShare != nil
+            // Third-party pads can expose Elite-style paddles over the Xbox profile.
+            // Only official Microsoft hardware is labeled as Xbox Elite.
+            if let hid, hid.vendorID != 0x045E {
+                return hasShare ? .xboxSeriesX : .xboxOne
+            }
+            return .xbox(hasPaddles: hasPaddles, hasShare: hasShare)
+        }
+        return .generic
     }
 
     static func brand(for controller: GCController, hid: HIDControllerIdentity? = nil) -> ControllerBrand {
@@ -415,7 +450,8 @@ public final class GameControllerInputProvider: ControllerInputProvider {
     /// Includes Xbox-style paddle buttons so devices exposing them still get visible test tiles.
     static func extraButtonEntries(
         for controller: GCController,
-        gamepad: GCExtendedGamepad
+        gamepad: GCExtendedGamepad,
+        includeXboxPaddles: Bool = true
     ) -> [(id: String, input: GCControllerButtonInput)] {
         let profile = controller.physicalInputProfile
 
@@ -449,8 +485,12 @@ public final class GameControllerInputProvider: ControllerInputProvider {
         var seen = handled
         var entries: [(id: String, input: GCControllerButtonInput)] = []
 
+        let hiddenPaddleNames: Set<String> = includeXboxPaddles ? [] : [
+            GCInputXboxPaddleOne, GCInputXboxPaddleTwo,
+            GCInputXboxPaddleThree, GCInputXboxPaddleFour,
+        ]
         for (key, input) in profile.buttons {
-            if handledButtonNames.contains(key) { continue }
+            if handledButtonNames.contains(key) || hiddenPaddleNames.contains(key) { continue }
             // Stick directions and touchpad direction regions are exposed as analog
             // axis-backed button inputs. They belong to their own cards, not the
             // discrete extra-button list.
@@ -460,7 +500,7 @@ public final class GameControllerInputProvider: ControllerInputProvider {
             entries.append((id: key, input: input))
         }
 
-        if let xbox = gamepad as? GCXboxGamepad {
+        if includeXboxPaddles, let xbox = gamepad as? GCXboxGamepad {
             let paddles: [(String, GCControllerButtonInput?)] = [
                 ("xbox.paddle1", xbox.paddleButton1),
                 ("xbox.paddle2", xbox.paddleButton2),
@@ -482,9 +522,14 @@ public final class GameControllerInputProvider: ControllerInputProvider {
 
     static func extraButtons(
         for controller: GCController,
-        gamepad: GCExtendedGamepad
+        gamepad: GCExtendedGamepad,
+        includeXboxPaddles: Bool = true
     ) -> [ExtraButton] {
-        extraButtonEntries(for: controller, gamepad: gamepad).enumerated().map { index, entry in
+        extraButtonEntries(
+            for: controller,
+            gamepad: gamepad,
+            includeXboxPaddles: includeXboxPaddles
+        ).enumerated().map { index, entry in
             ExtraButton(id: entry.id, index: index + 1)
         }
     }

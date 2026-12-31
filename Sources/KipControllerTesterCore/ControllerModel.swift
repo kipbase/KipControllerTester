@@ -32,6 +32,11 @@ public enum ControllerModel: String, Sendable, Codable {
         }
     }
 
+    /// Whether this is an Xbox Elite model (Series 1 or Series 2).
+    public var isXboxElite: Bool {
+        self == .xboxEliteSeries1 || self == .xboxEliteSeries2
+    }
+
     /// Infers the Xbox model tier from `GCXboxGamepad` capability presence.
     public static func xbox(hasPaddles: Bool, hasShare: Bool) -> ControllerModel {
         switch (hasPaddles, hasShare) {

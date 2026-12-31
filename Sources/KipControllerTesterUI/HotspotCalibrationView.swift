@@ -9,6 +9,7 @@ public struct HotspotCalibrationView: View {
     private enum ArtChoice: String, CaseIterable, Identifiable {
         case dualSense
         case xbox
+        case xboxElite
         case switchPro
 
         var id: String { rawValue }
@@ -17,6 +18,7 @@ public struct HotspotCalibrationView: View {
             switch self {
             case .dualSense: "DualSense"
             case .xbox: "Xbox"
+            case .xboxElite: "Xbox Elite"
             case .switchPro: "Switch Pro"
             }
         }
@@ -25,6 +27,7 @@ public struct HotspotCalibrationView: View {
             switch self {
             case .dualSense: .dualSense
             case .xbox: .xboxSeriesX
+            case .xboxElite: .xboxElite
             case .switchPro: .switchPro
             }
         }
@@ -32,8 +35,17 @@ public struct HotspotCalibrationView: View {
         var brand: ControllerBrand {
             switch self {
             case .dualSense: .playStation
-            case .xbox: .xbox
+            case .xbox, .xboxElite: .xbox
             case .switchPro: .switch
+            }
+        }
+
+        init?(kind: ControllerArt.Kind) {
+            switch kind {
+            case .dualSense: self = .dualSense
+            case .xboxSeriesX: self = .xbox
+            case .xboxElite: self = .xboxElite
+            case .switchPro: self = .switchPro
             }
         }
     }
@@ -55,6 +67,7 @@ public struct HotspotCalibrationView: View {
         var revision: Int?
         var dualSense: [HotspotDTO]
         var xboxSeriesX: [HotspotDTO]
+        var xboxElite: [HotspotDTO]?
         var switchPro: [HotspotDTO]?
     }
 
@@ -72,13 +85,14 @@ public struct HotspotCalibrationView: View {
         }
     }
 
-    private static let currentRevision = 3
+    private static let currentRevision = 4
 
     private let palette = HighlightPalette.shared
     private let settings = AppSettings.shared
     @State private var art: ArtChoice = .dualSense
     @State private var dualSpots: [ButtonHotspot] = ControllerArt.dualSenseHotspots
     @State private var xboxSpots: [ButtonHotspot] = ControllerArt.xsxHotspots
+    @State private var eliteSpots: [ButtonHotspot] = ControllerArt.eliteHotspots
     @State private var switchSpots: [ButtonHotspot] = ControllerArt.switchProHotspots
     @State private var selected: ControllerButton? = .touchpad
     @State private var dragOrigin: ButtonHotspot?
@@ -99,7 +113,9 @@ public struct HotspotCalibrationView: View {
             .appendingPathComponent("hotspot-calibration.json")
     }
 
-    public init() {}
+    public init(initialArt: ControllerArt.Kind = .dualSense) {
+        _art = State(initialValue: ArtChoice(kind: initialArt) ?? .dualSense)
+    }
 
     public var body: some View {
         let _ = settings.language
@@ -119,6 +135,9 @@ public struct HotspotCalibrationView: View {
         .onAppear {
             settings.applyAppearance()
             loadSaved()
+            if !spots.contains(where: { $0.button == selected }) {
+                selected = spots.first?.button
+            }
             syncSizeFields()
             installKeyMonitor()
         }
@@ -140,6 +159,7 @@ public struct HotspotCalibrationView: View {
         switch art {
         case .dualSense: dualSpots
         case .xbox: xboxSpots
+        case .xboxElite: eliteSpots
         case .switchPro: switchSpots
         }
     }
@@ -225,6 +245,7 @@ public struct HotspotCalibrationView: View {
                 let list: [ButtonHotspot] = switch newArt {
                 case .dualSense: dualSpots
                 case .xbox: xboxSpots
+                case .xboxElite: eliteSpots
                 case .switchPro: switchSpots
                 }
                 selected = list.first?.button
@@ -782,6 +803,10 @@ public struct HotspotCalibrationView: View {
             if let index = xboxSpots.firstIndex(where: { $0.button == spot.button }) {
                 xboxSpots[index] = spot
             }
+        case .xboxElite:
+            if let index = eliteSpots.firstIndex(where: { $0.button == spot.button }) {
+                eliteSpots[index] = spot
+            }
         case .switchPro:
             if let index = switchSpots.firstIndex(where: { $0.button == spot.button }) {
                 switchSpots[index] = spot
@@ -796,6 +821,8 @@ public struct HotspotCalibrationView: View {
             dualSpots = ControllerArt.dualSenseHotspots
         case .xbox:
             xboxSpots = ControllerArt.xsxHotspots
+        case .xboxElite:
+            eliteSpots = ControllerArt.eliteHotspots
         case .switchPro:
             switchSpots = ControllerArt.switchProHotspots
         }
@@ -887,6 +914,7 @@ public struct HotspotCalibrationView: View {
             revision: Self.currentRevision,
             dualSense: dualSpots.map(Self.dto(for:)),
             xboxSeriesX: xboxSpots.map(Self.dto(for:)),
+            xboxElite: eliteSpots.map(Self.dto(for:)),
             switchPro: switchSpots.map(Self.dto(for:))
         )
         do {
@@ -933,6 +961,10 @@ public struct HotspotCalibrationView: View {
         let loadedXbox = accept(export.xboxSeriesX, over: ControllerArt.xsxHotspots)
         if !loadedDual.isEmpty { dualSpots = loadedDual }
         if !loadedXbox.isEmpty { xboxSpots = loadedXbox }
+        if let savedElite = export.xboxElite {
+            let loadedElite = accept(savedElite, over: ControllerArt.eliteHotspots)
+            if !loadedElite.isEmpty { eliteSpots = loadedElite }
+        }
         if let savedSwitch = export.switchPro {
             let loadedSwitch = accept(savedSwitch, over: ControllerArt.switchProHotspots)
             if !loadedSwitch.isEmpty { switchSpots = loadedSwitch }

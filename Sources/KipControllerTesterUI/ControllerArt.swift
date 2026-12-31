@@ -6,6 +6,7 @@ import KipControllerTesterCore
 public enum ControllerArt {
     public enum Kind {
         case xboxSeriesX
+        case xboxElite
         case dualSense
         case switchPro
 
@@ -13,6 +14,7 @@ public enum ControllerArt {
         public func image() -> NSImage? {
             switch self {
             case .xboxSeriesX: ControllerArt.xsxImage()
+            case .xboxElite: ControllerArt.eliteImage()
             case .dualSense: ControllerArt.dualSenseImage()
             case .switchPro: ControllerArt.switchProImage()
             }
@@ -21,6 +23,7 @@ public enum ControllerArt {
         public var aspectRatio: CGFloat {
             switch self {
             case .xboxSeriesX: ControllerArt.xsxAspectRatio
+            case .xboxElite: ControllerArt.eliteAspectRatio
             case .dualSense: ControllerArt.dualSenseAspectRatio
             case .switchPro: ControllerArt.switchProAspectRatio
             }
@@ -30,6 +33,7 @@ public enum ControllerArt {
         var pixelSize: CGSize {
             switch self {
             case .xboxSeriesX: CGSize(width: 962, height: 670)
+            case .xboxElite: CGSize(width: 1475, height: 1042)
             case .dualSense: CGSize(width: 1013, height: 671)
             case .switchPro: CGSize(width: 952, height: 663)
             }
@@ -38,6 +42,7 @@ public enum ControllerArt {
         var hotspots: [ButtonHotspot] {
             switch self {
             case .xboxSeriesX: ControllerArt.xsxHotspots
+            case .xboxElite: ControllerArt.eliteHotspots
             case .dualSense: ControllerArt.dualSenseHotspots
             case .switchPro: ControllerArt.switchProHotspots
             }
@@ -46,6 +51,7 @@ public enum ControllerArt {
         /// Artwork used for a given device model.
         public static func artwork(for model: ControllerModel) -> Kind {
             switch model {
+            case .xboxEliteSeries1, .xboxEliteSeries2: .xboxElite
             case .dualSense, .dualShock4: .dualSense
             case .switchPro: .switchPro
             default: .xboxSeriesX
@@ -56,6 +62,11 @@ public enum ControllerArt {
     @MainActor
     static func xsxImage() -> NSImage? {
         loadImage(named: "xsx-controller")
+    }
+
+    @MainActor
+    static func eliteImage() -> NSImage? {
+        loadImage(named: "elite-controller")
     }
 
     @MainActor
@@ -78,6 +89,8 @@ public enum ControllerArt {
 
     static let xsxAspectRatio: CGFloat = 962.0 / 670.0
 
+    static let eliteAspectRatio: CGFloat = 1475.0 / 1042.0
+
     /// Hotspot coordinates measured on the 962×670 art (x/y are fractions of width/height,
     /// radii/sizes are fractions of width unless noted).
     static let xsxHotspots: [ButtonHotspot] = [
@@ -98,6 +111,10 @@ public enum ControllerArt {
         .init(button: .leftShoulder, kind: .polygon(points: [CGPoint(x: 0.294211, y: -0.001387), CGPoint(x: 0.315596, y: 0.001750), CGPoint(x: 0.330230, y: 0.012538), CGPoint(x: 0.330813, y: 0.024531), CGPoint(x: 0.316433, y: 0.031821), CGPoint(x: 0.294829, y: 0.036532), CGPoint(x: 0.272022, y: 0.041866), CGPoint(x: 0.249508, y: 0.048942), CGPoint(x: 0.227443, y: 0.057991), CGPoint(x: 0.205900, y: 0.069301), CGPoint(x: 0.185063, y: 0.083049), CGPoint(x: 0.166120, y: 0.097062), CGPoint(x: 0.154098, y: 0.103091), CGPoint(x: 0.155184, y: 0.092959), CGPoint(x: 0.167953, y: 0.072148), CGPoint(x: 0.186174, y: 0.050962), CGPoint(x: 0.206189, y: 0.033297), CGPoint(x: 0.227103, y: 0.019235), CGPoint(x: 0.248839, y: 0.008751), CGPoint(x: 0.271351, y: 0.001821)])),
         .init(button: .rightShoulder, kind: .polygon(points: [CGPoint(x: 0.705789, y: -0.001387), CGPoint(x: 0.684404, y: 0.001750), CGPoint(x: 0.669770, y: 0.012538), CGPoint(x: 0.669187, y: 0.024531), CGPoint(x: 0.683567, y: 0.031821), CGPoint(x: 0.705171, y: 0.036532), CGPoint(x: 0.727978, y: 0.041866), CGPoint(x: 0.750492, y: 0.048942), CGPoint(x: 0.772557, y: 0.057991), CGPoint(x: 0.794100, y: 0.069301), CGPoint(x: 0.814937, y: 0.083049), CGPoint(x: 0.833880, y: 0.097062), CGPoint(x: 0.845902, y: 0.103091), CGPoint(x: 0.844816, y: 0.092959), CGPoint(x: 0.832047, y: 0.072148), CGPoint(x: 0.813826, y: 0.050962), CGPoint(x: 0.793811, y: 0.033297), CGPoint(x: 0.772897, y: 0.019235), CGPoint(x: 0.751161, y: 0.008751), CGPoint(x: 0.728649, y: 0.001821)])),
     ]
+
+    /// Xbox Elite artwork hotspots. Initially reused from the standard Xbox layout;
+    /// align them with `KIPCONTROLLERTESTER_CALIBRATE=elite` and bake the saved values here.
+    static let eliteHotspots: [ButtonHotspot] = xsxHotspots
 
     static let dualSenseAspectRatio: CGFloat = 1013.0 / 671.0
 

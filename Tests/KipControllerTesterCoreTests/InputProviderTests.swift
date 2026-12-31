@@ -16,6 +16,19 @@ struct ControllerModelTests {
         #expect(!ControllerCapabilities.xboxStandardButtons.contains(.share))
     }
 
+    @Test func identifiesMicrosoftEliteByHID() {
+        let series1 = HIDControllerIdentity(vendorID: 0x045E, productID: 0x02E3, product: "Xbox Controller", transport: .bluetooth)
+        let series2 = HIDControllerIdentity(vendorID: 0x045E, productID: 0x0B00, product: "Xbox Controller", transport: .bluetooth)
+        let seriesX = HIDControllerIdentity(vendorID: 0x045E, productID: 0x0B13, product: "Xbox Wireless Controller", transport: .bluetooth)
+        let thirdParty = HIDControllerIdentity(vendorID: 0x2E24, productID: 0x0B00, product: "Xbox Elite Compatible", transport: .usb)
+        #expect(HIDTransportLookup.eliteModel(for: series1) == .xboxEliteSeries1)
+        #expect(HIDTransportLookup.eliteModel(for: series2) == .xboxEliteSeries2)
+        #expect(HIDTransportLookup.eliteModel(for: seriesX) == nil)
+        #expect(HIDTransportLookup.eliteModel(for: thirdParty) == nil)
+        #expect(ControllerModel.xboxEliteSeries2.isXboxElite)
+        #expect(!ControllerModel.xboxSeriesX.isXboxElite)
+    }
+
     @Test func brandMapping() {
         #expect(ControllerModel.xboxSeriesX.displayName == "Xbox Series X|S 型")
         #expect(ControllerButton.share.label(for: .xbox) == "Share")
