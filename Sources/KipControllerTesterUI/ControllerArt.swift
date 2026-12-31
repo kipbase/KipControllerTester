@@ -3,14 +3,14 @@ import SwiftUI
 import KipControllerTesterCore
 
 /// Loads bundled controller artwork and describes button hotspots in normalized image coordinates.
-enum ControllerArt {
-    enum Kind {
+public enum ControllerArt {
+    public enum Kind {
         case xboxSeriesX
         case dualSense
         case switchPro
 
         @MainActor
-        func image() -> NSImage? {
+        public func image() -> NSImage? {
             switch self {
             case .xboxSeriesX: ControllerArt.xsxImage()
             case .dualSense: ControllerArt.dualSenseImage()
@@ -18,7 +18,7 @@ enum ControllerArt {
             }
         }
 
-        var aspectRatio: CGFloat {
+        public var aspectRatio: CGFloat {
             switch self {
             case .xboxSeriesX: ControllerArt.xsxAspectRatio
             case .dualSense: ControllerArt.dualSenseAspectRatio
@@ -44,7 +44,7 @@ enum ControllerArt {
         }
 
         /// Artwork used for a given device model.
-        static func artwork(for model: ControllerModel) -> Kind {
+        public static func artwork(for model: ControllerModel) -> Kind {
             switch model {
             case .dualSense, .dualShock4: .dualSense
             case .switchPro: .switchPro

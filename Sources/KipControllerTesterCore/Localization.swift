@@ -9,8 +9,12 @@ public enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
 
     public var id: String { rawValue }
 
-    /// Language currently stored by the settings window.
+    /// Language currently in effect. A host-provided override (embedded usage, see
+    /// `LanguageRevision.override`) wins over the persisted settings value.
     public static var selected: AppLanguage {
+        if let override = LanguageRevision.shared.override {
+            return override
+        }
         guard let raw = UserDefaults.standard.string(forKey: "appLanguage"),
               let value = AppLanguage(rawValue: raw) else {
             return .system
@@ -38,7 +42,27 @@ public enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
 public final class LanguageRevision: @unchecked Sendable {
     public static let shared = LanguageRevision()
     public var revision = 0
+
+    /// Language forced by the host app when the tester UI is embedded (e.g. KipDeck passes its
+    /// own settings language so both apps look identical). `nil` restores the standalone behavior
+    /// of reading the persisted `appLanguage` setting. Changing it bumps `revision` so every
+    /// visible tester view re-evaluates its labels immediately.
+    public var override: AppLanguage? {
+        didSet {
+            guard override != oldValue else { return }
+            revision += 1
+        }
+    }
+
     private init() {}
+}
+
+extension AppLanguage {
+    /// Sets or clears the host language override. Call from the main actor when embedding.
+    @MainActor
+    public static func setOverride(_ language: AppLanguage?) {
+        LanguageRevision.shared.override = language
+    }
 }
 
 /// Lightweight string lookup shared by Core labels and UI views.
