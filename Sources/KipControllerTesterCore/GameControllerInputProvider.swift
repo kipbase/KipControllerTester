@@ -18,6 +18,7 @@ public final class GameControllerInputProvider: ControllerInputProvider {
     private var controllers: [String: GCController] = [:]
     private var rumbleEngines: [String: RumbleEngine] = [:]
     private var originalLightColors: [String: GCColor] = [:]
+    private var extraButtonInputs: [String: [(id: String, input: GCControllerButtonInput)]] = [:]
     private var observers: [NSObjectProtocol] = []
     private var transportRefreshTask: Task<Void, Never>?
     private var isStarted = false
@@ -94,7 +95,7 @@ public final class GameControllerInputProvider: ControllerInputProvider {
     /// Publishes the latest metadata. HID registry entries can appear a moment after
     /// `GCControllerDidConnect`, so retry once when a transport is still unresolved.
     private func publishDevices(for current: [GCController], allowTransportRetry: Bool) {
-        let infos = current.map(Self.deviceInfo(for:))
+        let infos = current.map { Self.deviceInfo(for: $0) }
         devices = infos
         onDevicesChanged?(infos)
 
@@ -117,11 +118,19 @@ public final class GameControllerInputProvider: ControllerInputProvider {
     private func attach(_ controller: GCController, id: String) {
         controllers[id] = controller
         controller.handlerQueue = .main
+        if let gamepad = controller.extendedGamepad {
+            extraButtonInputs[id] = Self.extraButtonEntries(for: controller, gamepad: gamepad)
+        }
         controller.extendedGamepad?.valueChangedHandler = { [weak self, weak controller] gamepad, _ in
             guard let controller else { return }
             MainActor.assumeIsolated {
                 guard let self else { return }
-                let snapshot = Self.snapshot(from: gamepad, controller: controller, timestamp: CACurrentMediaTime())
+                let snapshot = Self.snapshot(
+                    from: gamepad,
+                    controller: controller,
+                    timestamp: CACurrentMediaTime(),
+                    extraButtonInputs: self.extraButtonInputs[id] ?? []
+                )
                 self.onSnapshot?(id, snapshot)
             }
         }
@@ -136,7 +145,12 @@ public final class GameControllerInputProvider: ControllerInputProvider {
                 guard let controller else { return }
                 MainActor.assumeIsolated {
                     guard let self, let gamepad = controller.extendedGamepad else { return }
-                    let snapshot = Self.snapshot(from: gamepad, controller: controller, timestamp: CACurrentMediaTime())
+                    let snapshot = Self.snapshot(
+                        from: gamepad,
+                        controller: controller,
+                        timestamp: CACurrentMediaTime(),
+                        extraButtonInputs: self.extraButtonInputs[id] ?? []
+                    )
                     self.onSnapshot?(id, snapshot)
                 }
             }
@@ -151,6 +165,7 @@ public final class GameControllerInputProvider: ControllerInputProvider {
     }
 
     private func teardown(_ controller: GCController, id: String) {
+        extraButtonInputs[id] = nil
         controller.extendedGamepad?.valueChangedHandler = nil
         if let motion = controller.motion {
             motion.valueChangedHandler = nil
@@ -266,7 +281,7 @@ public final class GameControllerInputProvider: ControllerInputProvider {
         "gc-\(UInt(bitPattern: ObjectIdentifier(controller)))"
     }
 
-    static func deviceInfo(for controller: GCController) -> ControllerDeviceInfo {
+    static func deviceInfo(for controller: GCController, includeExtraButtons: Bool = true) -> ControllerDeviceInfo {
         let hid = HIDTransportLookup.identity(for: controller)
         let brand = brand(for: controller, hid: hid)
         let gamepad = controller.extendedGamepad
@@ -288,8 +303,12 @@ public final class GameControllerInputProvider: ControllerInputProvider {
         }
 
         var buttons: Set<ControllerButton> = []
+        var extraButtons: [ExtraButton] = []
         if let gamepad {
             buttons = availableButtons(for: gamepad, controller: controller)
+            if includeExtraButtons {
+                extraButtons = Self.extraButtons(for: controller, gamepad: gamepad)
+            }
         }
 
         let rumbleLocations: Set<ControllerRumbleLocation> = controller.haptics
@@ -301,7 +320,8 @@ public final class GameControllerInputProvider: ControllerInputProvider {
             hasTouchpad: dualSense != nil || dualShock != nil,
             hasMotion: controller.motion != nil,
             hasAdaptiveTriggers: dualSense != nil,
-            hasLightbar: controller.light != nil
+            hasLightbar: controller.light != nil,
+            extraButtons: extraButtons
         )
 
         return ControllerDeviceInfo(
@@ -370,17 +390,99 @@ public final class GameControllerInputProvider: ControllerInputProvider {
         if controller?.physicalInputProfile.buttons[GCInputButtonShare] != nil {
             buttons.insert(.share)
         }
-        if let xbox = gamepad as? GCXboxGamepad {
-            if xbox.buttonShare != nil { buttons.insert(.share) }
-            if xbox.paddleButton1 != nil { buttons.insert(.paddle1) }
-            if xbox.paddleButton2 != nil { buttons.insert(.paddle2) }
-            if xbox.paddleButton3 != nil { buttons.insert(.paddle3) }
-            if xbox.paddleButton4 != nil { buttons.insert(.paddle4) }
+        if let xbox = gamepad as? GCXboxGamepad, xbox.buttonShare != nil {
+            buttons.insert(.share)
         }
         if gamepad is GCDualSenseGamepad || gamepad is GCDualShockGamepad {
             buttons.insert(.touchpad)
         }
         return buttons
+    }
+
+    /// Input names already represented by the tester's fixed layout cards, artwork,
+    /// or touchpad gesture panel. Any other button in the physical profile is an
+    /// "extra" button with unknown physical placement.
+    private static let handledButtonNames: Set<String> = [
+        GCInputButtonA, GCInputButtonB, GCInputButtonX, GCInputButtonY,
+        GCInputLeftShoulder, GCInputRightShoulder,
+        GCInputLeftTrigger, GCInputRightTrigger,
+        GCInputLeftThumbstickButton, GCInputRightThumbstickButton,
+        GCInputButtonMenu, GCInputButtonOptions, GCInputButtonHome, GCInputButtonShare,
+        GCInputDualShockTouchpadButton,
+    ]
+
+    /// All buttons in the profile that the fixed-layout UI does not represent.
+    /// Includes Xbox-style paddle buttons so devices exposing them still get visible test tiles.
+    static func extraButtonEntries(
+        for controller: GCController,
+        gamepad: GCExtendedGamepad
+    ) -> [(id: String, input: GCControllerButtonInput)] {
+        let profile = controller.physicalInputProfile
+
+        var handled: Set<ObjectIdentifier> = []
+        func mark(_ input: GCControllerButtonInput?) {
+            if let input { handled.insert(ObjectIdentifier(input)) }
+        }
+
+        mark(gamepad.buttonA)
+        mark(gamepad.buttonB)
+        mark(gamepad.buttonX)
+        mark(gamepad.buttonY)
+        mark(gamepad.leftShoulder)
+        mark(gamepad.rightShoulder)
+        mark(gamepad.leftTrigger)
+        mark(gamepad.rightTrigger)
+        mark(gamepad.leftThumbstickButton)
+        mark(gamepad.rightThumbstickButton)
+        mark(gamepad.buttonMenu)
+        mark(gamepad.buttonOptions)
+        mark(gamepad.buttonHome)
+        mark(gamepad.dpad.up)
+        mark(gamepad.dpad.down)
+        mark(gamepad.dpad.left)
+        mark(gamepad.dpad.right)
+        mark(profile.buttons[GCInputButtonShare])
+        mark((gamepad as? GCXboxGamepad)?.buttonShare)
+        mark((gamepad as? GCDualSenseGamepad)?.touchpadButton)
+        mark((gamepad as? GCDualShockGamepad)?.touchpadButton)
+
+        var seen = handled
+        var entries: [(id: String, input: GCControllerButtonInput)] = []
+
+        for (key, input) in profile.buttons {
+            if handledButtonNames.contains(key) { continue }
+            let identity = ObjectIdentifier(input)
+            guard seen.insert(identity).inserted else { continue }
+            entries.append((id: key, input: input))
+        }
+
+        if let xbox = gamepad as? GCXboxGamepad {
+            let paddles: [(String, GCControllerButtonInput?)] = [
+                ("xbox.paddle1", xbox.paddleButton1),
+                ("xbox.paddle2", xbox.paddleButton2),
+                ("xbox.paddle3", xbox.paddleButton3),
+                ("xbox.paddle4", xbox.paddleButton4),
+            ]
+            for (fallbackID, input) in paddles {
+                guard let input else { continue }
+                let identity = ObjectIdentifier(input)
+                guard seen.insert(identity).inserted else { continue }
+                entries.append((id: fallbackID, input: input))
+            }
+        }
+
+        return entries.sorted {
+            $0.id.localizedStandardCompare($1.id) == .orderedAscending
+        }
+    }
+
+    static func extraButtons(
+        for controller: GCController,
+        gamepad: GCExtendedGamepad
+    ) -> [ExtraButton] {
+        extraButtonEntries(for: controller, gamepad: gamepad).enumerated().map { index, entry in
+            ExtraButton(id: entry.id, index: index + 1)
+        }
     }
 
     static func battery(for controller: GCController) -> ControllerBattery? {
@@ -399,7 +501,8 @@ public final class GameControllerInputProvider: ControllerInputProvider {
     static func snapshot(
         from gamepad: GCExtendedGamepad,
         controller: GCController,
-        timestamp: TimeInterval
+        timestamp: TimeInterval,
+        extraButtonInputs: [(id: String, input: GCControllerButtonInput)] = []
     ) -> ControllerSnapshot {
         var buttons: Set<ControllerButton> = []
 
@@ -428,17 +531,13 @@ public final class GameControllerInputProvider: ControllerInputProvider {
             buttons.insert(.share)
         }
 
-        if let xbox = gamepad as? GCXboxGamepad {
-            if xbox.buttonShare?.isPressed == true { buttons.insert(.share) }
-            let paddles: [(ControllerButton, GCControllerButtonInput?)] = [
-                (.paddle1, xbox.paddleButton1),
-                (.paddle2, xbox.paddleButton2),
-                (.paddle3, xbox.paddleButton3),
-                (.paddle4, xbox.paddleButton4),
-            ]
-            for (button, input) in paddles where input?.isPressed == true {
-                buttons.insert(button)
-            }
+        if let xbox = gamepad as? GCXboxGamepad, xbox.buttonShare?.isPressed == true {
+            buttons.insert(.share)
+        }
+
+        var extraPressed: Set<String> = []
+        for entry in extraButtonInputs where entry.input.isPressed {
+            extraPressed.insert(entry.id)
         }
 
         // DualSense / DualShock touchpad: click + two finger positions in -1...1.
@@ -481,7 +580,8 @@ public final class GameControllerInputProvider: ControllerInputProvider {
             touchPrimary: touchPrimary,
             touchSecondary: touchSecondary,
             gyro: gyro,
-            accel: accel
+            accel: accel,
+            extraButtons: extraPressed
         )
     }
 }

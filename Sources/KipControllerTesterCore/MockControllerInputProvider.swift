@@ -87,7 +87,8 @@ public final class MockControllerInputProvider: ControllerInputProvider {
             touchPrimary: capabilities.hasTouchpad ? SIMD2(0.25, 0.15) : nil,
             touchSecondary: capabilities.hasTouchpad ? SIMD2(-0.30, -0.20) : nil,
             gyro: capabilities.hasMotion ? SIMD3(0.8, -0.4, 0.2) : .zero,
-            accel: capabilities.hasMotion ? SIMD3(0.10, 0.95, 0.05) : .zero
+            accel: capabilities.hasMotion ? SIMD3(0.10, 0.95, 0.05) : .zero,
+            extraButtons: Set(capabilities.extraButtons.map(\.id))
         )
     }
 
@@ -180,7 +181,10 @@ public final class MockControllerInputProvider: ControllerInputProvider {
     }
 
     /// Sample Xbox Series X|S device matching the `xsx.jpg` art, for SwiftUI previews.
-    public static func xboxSeriesX(rumbleLocations: Set<ControllerRumbleLocation> = [.whole]) -> MockControllerInputProvider {
+    public static func xboxSeriesX(
+        rumbleLocations: Set<ControllerRumbleLocation> = [.whole],
+        extraButtons: [ExtraButton] = []
+    ) -> MockControllerInputProvider {
         let device = ControllerDeviceInfo(
             id: "mock-xsx",
             name: CoreL10n.t("Xbox 无线手柄", "Xbox Wireless Controller"),
@@ -191,7 +195,8 @@ public final class MockControllerInputProvider: ControllerInputProvider {
             battery: ControllerBattery(level: 0.82, state: .discharging),
             capabilities: ControllerCapabilities(
                 buttons: ControllerCapabilities.xboxSeriesX.buttons,
-                rumbleLocations: rumbleLocations
+                rumbleLocations: rumbleLocations,
+                extraButtons: extraButtons
             )
         )
         return MockControllerInputProvider(devices: [device])

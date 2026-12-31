@@ -53,8 +53,8 @@ struct TesterPanelContent: View {
                 ArtworkCard(device: device, snapshot: model.snapshot)
                 FooterStatsView(
                     pollingRate: model.pollingRate,
-                    pressedCount: model.testedButtons.count,
-                    totalButtons: capabilities.buttons.count,
+                    pressedCount: model.testedButtons.count + model.testedExtraButtons.count,
+                    totalButtons: capabilities.buttons.count + capabilities.extraButtons.count,
                     battery: device?.battery
                 )
             }
@@ -66,6 +66,12 @@ struct TesterPanelContent: View {
                 VStack(spacing: 14) {
                     SticksCard(snapshot: model.snapshot, brand: brand)
                     TriggersCard(snapshot: model.snapshot, brand: brand)
+                    if !capabilities.extraButtons.isEmpty {
+                        ExtraButtonsCard(
+                            buttons: capabilities.extraButtons,
+                            pressed: model.snapshot.extraButtons
+                        )
+                    }
                     if capabilities.hasAdaptiveTriggers {
                         AdaptiveTriggerCard(model: model, brand: brand)
                     }
@@ -504,6 +510,60 @@ struct TriggerRow: View {
             .frame(height: 18)
             .animation(.linear(duration: 0.06), value: clamped)
         }
+    }
+}
+
+// MARK: - Extra buttons
+
+struct ExtraButtonsCard: View {
+    let buttons: [ExtraButton]
+    let pressed: Set<String>
+    private let palette = HighlightPalette.shared
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            CardHeader(title: L10n.t("额外按键", "Extra Buttons"))
+
+            VStack(spacing: 12) {
+                ForEach(Array(stride(from: 0, to: buttons.count, by: 2)), id: \.self) { index in
+                    HStack(spacing: 12) {
+                        tile(for: buttons[index])
+                        if index + 1 < buttons.count {
+                            tile(for: buttons[index + 1])
+                        }
+                    }
+                }
+            }
+
+            Text(L10n.t("macOS 额外暴露的按键，无法判断具体位置与左右", "Additional buttons exposed by macOS; their physical location is unknown."))
+                .font(.system(size: 11))
+                .foregroundStyle(KipTheme.textTertiary)
+                .frame(maxWidth: .infinity, alignment: .center)
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .testerCard()
+    }
+
+    private func tile(for button: ExtraButton) -> some View {
+        let isPressed = pressed.contains(button.id)
+        let highlight = palette.color
+        let shape = RoundedRectangle(cornerRadius: 11, style: .continuous)
+        return Text(L10n.t("额外 \(button.index)", "Extra \(button.index)"))
+            .font(.system(size: 13, weight: .medium))
+            .foregroundStyle(isPressed ? highlight : KipTheme.textSecondary)
+            .lineLimit(1)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 10)
+            .background(shape.fill(isPressed ? highlight.opacity(0.14) : KipTheme.controlFill))
+            .overlay(
+                shape.strokeBorder(
+                    isPressed ? highlight.opacity(0.92) : KipTheme.cardStroke,
+                    lineWidth: isPressed ? 1.5 : 1
+                )
+            )
+            .shadow(color: isPressed ? highlight.opacity(0.35) : .clear, radius: 8)
+            .animation(.easeOut(duration: 0.12), value: isPressed)
     }
 }
 

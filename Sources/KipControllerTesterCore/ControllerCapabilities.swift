@@ -79,6 +79,8 @@ public struct ControllerCapabilities: Equatable, Sendable {
     public var hasAdaptiveTriggers: Bool
     /// Controller lightbar color (`GCDeviceLight`).
     public var hasLightbar: Bool
+    /// Additional buttons exposed by `GCPhysicalInputProfile` beyond the standard layout.
+    public var extraButtons: [ExtraButton]
 
     public init(
         buttons: Set<ControllerButton> = [],
@@ -86,7 +88,8 @@ public struct ControllerCapabilities: Equatable, Sendable {
         hasTouchpad: Bool = false,
         hasMotion: Bool = false,
         hasAdaptiveTriggers: Bool = false,
-        hasLightbar: Bool = false
+        hasLightbar: Bool = false,
+        extraButtons: [ExtraButton] = []
     ) {
         self.buttons = buttons
         self.rumbleLocations = rumbleLocations
@@ -94,6 +97,7 @@ public struct ControllerCapabilities: Equatable, Sendable {
         self.hasMotion = hasMotion
         self.hasAdaptiveTriggers = hasAdaptiveTriggers
         self.hasLightbar = hasLightbar
+        self.extraButtons = extraButtons
     }
 
     /// Standard buttons of an extended Xbox profile (no Share / paddles).

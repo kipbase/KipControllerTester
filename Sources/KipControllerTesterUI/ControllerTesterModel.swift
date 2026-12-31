@@ -24,6 +24,7 @@ public final class ControllerTesterModel {
     public private(set) var snapshot = ControllerSnapshot()
     public private(set) var pollingRate: Double = 0
     public private(set) var testedButtons: Set<ControllerButton> = []
+    public private(set) var testedExtraButtons: Set<String> = []
 
     private var tracker = PollingRateTracker(window: 1.0)
     private var lastSnapshotTime: TimeInterval = 0
@@ -97,11 +98,15 @@ public final class ControllerTesterModel {
         if !snapshot.buttons.isEmpty {
             testedButtons.formUnion(snapshot.buttons)
         }
+        if !snapshot.extraButtons.isEmpty {
+            testedExtraButtons.formUnion(snapshot.extraButtons)
+        }
     }
 
     private func resetSession() {
         snapshot = ControllerSnapshot()
         testedButtons.removeAll()
+        testedExtraButtons.removeAll()
         pollingRate = 0
         lastSnapshotTime = 0
         tracker.reset()

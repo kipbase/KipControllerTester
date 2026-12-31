@@ -23,6 +23,17 @@ struct KipControllerTesterApp: App {
             )
             mock.demoStyle = demoStyle(for: mockMode)
             return mock
+        case "extra", "extra-all", "extra-animated":
+            let mock = MockControllerInputProvider.xboxSeriesX(
+                rumbleLocations: [.whole, .leftHandle, .rightHandle],
+                extraButtons: [
+                    ExtraButton(id: "mock-extra-1", index: 1),
+                    ExtraButton(id: "mock-extra-2", index: 2),
+                    ExtraButton(id: "mock-extra-3", index: 3),
+                ]
+            )
+            mock.demoStyle = demoStyle(for: mockMode)
+            return mock
         case "dualsense", "dualsense-all", "dualsense-animated":
             let mock = MockControllerInputProvider.dualSense(
                 rumbleLocations: [.whole, .leftHandle, .rightHandle]

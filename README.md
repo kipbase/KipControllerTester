@@ -25,6 +25,10 @@ Besides the standalone app, it ships as a reusable Swift Package (`KipController
 - **Sticks**: raw left / right stick positions (-1.00 to +1.00) and press state.
 - **Triggers**: analog travel for Xbox LT / RT and PlayStation L2 / R2, digital ZL / ZR for
   Switch, and DualSense adaptive-trigger resistance effects on L2 / R2.
+- **Extra buttons**: when a controller exposes buttons beyond the standard layout (paddles,
+  extra shoulder buttons, vendor/programmable buttons), they appear as neutral Extra 1,
+  Extra 2, ... tiles in the right column. Physical location is not guessed; buttons mirrored
+  onto an existing standard button cannot be distinguished.
 - **Rumble test**: triggers only the haptic localities the controller actually reports (whole
   controller, left / right handle, left / right trigger).
 - **PlayStation extras**: DualSense touchpad, motion sensors (gyroscope and accelerometer), and
@@ -75,8 +79,8 @@ swift scripts/probe-controller.swift
 open -n dist/KipControllerTester.app --env KIPCONTROLLERTESTER_MOCK_UI=1
 ```
 
-`KIPCONTROLLERTESTER_MOCK_UI` accepts `1` (Xbox), `dualsense`, `switch`, `both`
-(Xbox + DualSense), `triple` (all three), and `-all` / `-animated` suffixes that press every
+`KIPCONTROLLERTESTER_MOCK_UI` accepts `1` (Xbox), `dualsense`, `switch`, `extra` (Xbox with
+extra buttons), `both` (Xbox + DualSense), `triple` (all three), and `-all` / `-animated` suffixes that press every
 button for screenshots or demo runs. `KIPCONTROLLERTESTER_OPEN_SETTINGS=1` and
 `KIPCONTROLLERTESTER_OPEN_ABOUT=1` open the Settings / About windows on launch.
 

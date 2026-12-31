@@ -19,6 +19,7 @@
 - **按键测试**：手柄正视图实时高亮按下的按键，提供 5 种高亮配色。
 - **摇杆**：显示左右摇杆原始位置（-1.00 ~ +1.00）和按下状态。
 - **扳机**：Xbox LT / RT 与 PlayStation L2 / R2 显示模拟行程，Switch 显示 ZL / ZR 数字按下状态；DualSense 支持 L2 / R2 自适应扳机阻力效果。
+- **额外按键**：当手柄暴露标准布局之外的按键（背键、额外肩键、厂商自定义/可编程按键等）时，右侧会以中性的「额外 1 / 额外 2 …」栏位显示；不猜测具体位置，被固件映射成已有标准按键的背键无法区分。
 - **震动测试**：只提供手柄实际暴露的震动位置（整体、左 / 右握柄马达、左 / 右扳机马达）。
 - **PlayStation 扩展**：DualSense 触摸板、体感（陀螺仪与加速度计）以及灯条颜色。
 - **诊断信息**：底部状态栏显示轮询率、已按按键数和电量。
@@ -62,7 +63,7 @@ swift scripts/probe-controller.swift
 open -n dist/KipControllerTester.app --env KIPCONTROLLERTESTER_MOCK_UI=1
 ```
 
-`KIPCONTROLLERTESTER_MOCK_UI` 支持 `1`（Xbox）、`dualsense`、`switch`、`both`（Xbox + DualSense）、
+`KIPCONTROLLERTESTER_MOCK_UI` 支持 `1`（Xbox）、`dualsense`、`switch`、`extra`（带额外按键的 Xbox）、`both`（Xbox + DualSense）、
 `triple`（三款全部），以及 `-all` / `-animated` 后缀（按下全部按键，便于截图或演示）。
 `KIPCONTROLLERTESTER_OPEN_SETTINGS=1`、`KIPCONTROLLERTESTER_OPEN_ABOUT=1` 可在启动时直接打开设置 / 关于窗口。
 

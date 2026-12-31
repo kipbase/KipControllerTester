@@ -74,6 +74,27 @@ struct MockProviderTests {
     }
 }
 
+struct ExtraButtonTests {
+    @Test func extraButtonsAreCarriedByCapabilitiesAndSnapshot() {
+        let extras = [
+            ExtraButton(id: "button-16", index: 1),
+            ExtraButton(id: "button-17", index: 2),
+        ]
+        let caps = ControllerCapabilities(buttons: [.a], extraButtons: extras)
+        #expect(caps.extraButtons == extras)
+
+        let snapshot = ControllerSnapshot(buttons: [.a], extraButtons: ["button-16", "button-17"])
+        #expect(snapshot.extraButtons == ["button-16", "button-17"])
+    }
+
+    @MainActor
+    @Test func mockDeviceKeepsExtraButtonCapabilities() {
+        let extras = [ExtraButton(id: "mock-extra-1", index: 1)]
+        let provider = MockControllerInputProvider.xboxSeriesX(extraButtons: extras)
+        #expect(provider.devices[0].capabilities.extraButtons == extras)
+    }
+}
+
 struct DualSenseTests {
     @Test func dualSenseCapabilities() {
         let caps = ControllerCapabilities.dualSense

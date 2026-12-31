@@ -13,12 +13,19 @@ public enum GameControllerDeviceInspector {
     /// - Parameters:
     ///   - controller: The controller owned by the host app.
     ///   - id: Provider-scoped identifier. When `nil`, the standalone provider's id scheme is used.
+    ///   - includeExtraButtons: Whether to report profile buttons outside the standard layout.
+    ///     Host adapters that only forward standard buttons (for example KipDeck's ControllerHub)
+    ///     should leave this `false` so the UI does not show tiles that can never light up.
     @MainActor
     public static func deviceInfo(
         for controller: GCController,
-        id: String? = nil
+        id: String? = nil,
+        includeExtraButtons: Bool = false
     ) -> ControllerDeviceInfo {
-        var info = GameControllerInputProvider.deviceInfo(for: controller)
+        var info = GameControllerInputProvider.deviceInfo(
+            for: controller,
+            includeExtraButtons: includeExtraButtons
+        )
         if let id {
             info.id = id
         }

@@ -18,6 +18,8 @@ public struct ControllerSnapshot: Equatable, Sendable {
     public var gyro: SIMD3<Float>
     /// Accelerometer reading in G (x, y, z).
     public var accel: SIMD3<Float>
+    /// IDs of pressed ``ExtraButton`` elements reported by the input profile.
+    public var extraButtons: Set<String>
 
     public init(
         buttons: Set<ControllerButton> = [],
@@ -29,7 +31,8 @@ public struct ControllerSnapshot: Equatable, Sendable {
         touchPrimary: SIMD2<Float>? = nil,
         touchSecondary: SIMD2<Float>? = nil,
         gyro: SIMD3<Float> = .zero,
-        accel: SIMD3<Float> = .zero
+        accel: SIMD3<Float> = .zero,
+        extraButtons: Set<String> = []
     ) {
         self.buttons = buttons
         self.leftStick = leftStick
@@ -41,5 +44,6 @@ public struct ControllerSnapshot: Equatable, Sendable {
         self.touchSecondary = touchSecondary
         self.gyro = gyro
         self.accel = accel
+        self.extraButtons = extraButtons
     }
 }
