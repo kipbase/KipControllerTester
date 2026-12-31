@@ -451,6 +451,10 @@ public final class GameControllerInputProvider: ControllerInputProvider {
 
         for (key, input) in profile.buttons {
             if handledButtonNames.contains(key) { continue }
+            // Stick directions and touchpad direction regions are exposed as analog
+            // axis-backed button inputs. They belong to their own cards, not the
+            // discrete extra-button list.
+            if input.isAnalog { continue }
             let identity = ObjectIdentifier(input)
             guard seen.insert(identity).inserted else { continue }
             entries.append((id: key, input: input))
