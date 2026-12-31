@@ -42,8 +42,8 @@ jobs:
             -srcfolder "$STAGING" \
             -ov -format UDZO \
             "dist/KipControllerTester-${VERSION}.dmg"
-          shasum -a 256 "dist/KipControllerTester-${VERSION}.dmg" \
-            > "dist/KipControllerTester-${VERSION}.dmg.sha256"
+          (cd dist && shasum -a 256 "KipControllerTester-${VERSION}.dmg" \
+            > "KipControllerTester-${VERSION}.dmg.sha256")
 
       - name: Create GitHub Release
         env:
