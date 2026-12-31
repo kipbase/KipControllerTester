@@ -150,12 +150,12 @@ struct KipControllerTesterApp: App {
 
         return [
             xbox(id: "mock-many-xsx", name: "Xbox 无线手柄", model: .xboxSeriesX, transport: .bluetooth, battery: 0.82),
-            xbox(id: "mock-many-elite", name: "Xbox Elite 无线手柄", model: .xboxEliteSeries2, transport: .bluetooth, battery: 0.67, extras: 4),
-            xbox(id: "mock-many-thirdxbox", name: "第三方 Xbox 手柄", model: .xboxSeriesX, transport: .usb, battery: 0.91, extras: 2),
+            xbox(id: "mock-many-thirdxbox-a", name: "第三方 Xbox 手柄 A", model: .xboxSeriesX, transport: .bluetooth, battery: 0.67, extras: 4),
+            xbox(id: "mock-many-thirdxbox-b", name: "第三方 Xbox 手柄 B", model: .xboxSeriesX, transport: .usb, battery: 0.91, extras: 2),
             dualSense(id: "mock-many-dualsense", name: "DualSense 无线手柄", transport: .bluetooth, battery: 0.64),
-            dualSense(id: "mock-many-edge", name: "DualSense Edge 无线手柄", transport: .usb, battery: 0.73, extras: 2),
+            dualSense(id: "mock-many-thirdplaystation", name: "第三方 PlayStation 手柄", transport: .usb, battery: 0.73, extras: 2),
             switchPro(id: "mock-many-switch", name: "Nintendo Switch Pro 手柄", transport: .bluetooth, battery: 0.78),
-            switchPro(id: "mock-many-thirdswitch", name: "第三方 Switch 手柄", transport: .bluetooth, battery: 0.51, extras: 3),
+            switchPro(id: "mock-many-thirdswitch", name: "第三方 Switch 手柄", transport: .usb, battery: 0.51, extras: 3),
         ]
     }
 
