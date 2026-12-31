@@ -30,7 +30,7 @@ struct ControllerModelTests {
     }
 
     @Test func brandMapping() {
-        #expect(ControllerModel.xboxSeriesX.displayName == "Xbox Series X|S 型")
+        #expect(ControllerModel.xboxSeriesX.displayName == CoreL10n.t("Xbox Series X|S 型", "Xbox Series X|S"))
         #expect(ControllerButton.share.label(for: .xbox) == "Share")
     }
 }
@@ -119,8 +119,8 @@ struct DualSenseTests {
         #expect(caps.hasMotion)
         #expect(caps.hasAdaptiveTriggers)
         #expect(caps.hasLightbar)
-        #expect(ControllerModel.dualSense.displayName == "DualSense 型")
-        #expect(ControllerModel.dualShock4.displayName == "DualShock 4 型")
+        #expect(ControllerModel.dualSense.displayName == CoreL10n.t("DualSense 型", "DualSense"))
+        #expect(ControllerModel.dualShock4.displayName == CoreL10n.t("DualShock 4 型", "DualShock 4"))
     }
 
     @MainActor
@@ -166,8 +166,8 @@ struct DualSenseTests {
 
 struct SwitchProTests {
     @Test func labelsAndCapabilities() {
-        #expect(ControllerModel.switchPro.displayName == "Switch Pro 型")
-        #expect(ControllerButton.share.label(for: .switch) == "截图")
+        #expect(ControllerModel.switchPro.displayName == CoreL10n.t("Switch Pro 型", "Switch Pro"))
+        #expect(ControllerButton.share.label(for: .switch) == CoreL10n.t("截图", "Capture"))
         #expect(ControllerButton.home.label(for: .switch) == "Home")
         #expect(ControllerCapabilities.switchProButtons.contains(.share))
         #expect(ControllerCapabilities.switchProButtons.contains(.home))

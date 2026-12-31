@@ -7,7 +7,7 @@ struct ControllerButtonLabelTests {
         #expect(ControllerButton.a.label(for: .xbox) == "A")
         #expect(ControllerButton.leftShoulder.label(for: .xbox) == "LB")
         #expect(ControllerButton.rightThumb.label(for: .xbox) == "RS")
-        #expect(ControllerButton.home.label(for: .xbox) == "Xbox 键")
+        #expect(ControllerButton.home.label(for: .xbox) == CoreL10n.t("Xbox 键", "Xbox Button"))
         #expect(ControllerBrand.xbox.triggerLabel(left: true) == "LT")
         #expect(ControllerBrand.xbox.triggerLabel(left: false) == "RT")
     }
