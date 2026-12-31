@@ -63,7 +63,7 @@ swift scripts/probe-controller.swift
 open -n dist/KipControllerTester.app --env KIPCONTROLLERTESTER_MOCK_UI=1
 ```
 
-`KIPCONTROLLERTESTER_MOCK_UI` 支持 `1`（Xbox）、`dualsense`、`switch`、`extra`（带额外按键的 Xbox）、`both`（Xbox + DualSense）、
+`KIPCONTROLLERTESTER_MOCK_UI` 支持 `1`（Xbox）、`dualsense`、`switch`、`extra`（带额外按键的 Xbox）、`many`（七个 Mock 手柄，混合有/无额外按键）、`both`（Xbox + DualSense）、
 `triple`（三款全部），以及 `-all` / `-animated` 后缀（按下全部按键，便于截图或演示）。
 `KIPCONTROLLERTESTER_OPEN_SETTINGS=1`、`KIPCONTROLLERTESTER_OPEN_ABOUT=1` 可在启动时直接打开设置 / 关于窗口。
 

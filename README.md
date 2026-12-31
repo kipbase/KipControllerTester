@@ -80,7 +80,7 @@ open -n dist/KipControllerTester.app --env KIPCONTROLLERTESTER_MOCK_UI=1
 ```
 
 `KIPCONTROLLERTESTER_MOCK_UI` accepts `1` (Xbox), `dualsense`, `switch`, `extra` (Xbox with
-extra buttons), `both` (Xbox + DualSense), `triple` (all three), and `-all` / `-animated` suffixes that press every
+extra buttons), `many` (seven mock controllers, mixed with and without extra buttons), `both` (Xbox + DualSense), `triple` (all three), and `-all` / `-animated` suffixes that press every
 button for screenshots or demo runs. `KIPCONTROLLERTESTER_OPEN_SETTINGS=1` and
 `KIPCONTROLLERTESTER_OPEN_ABOUT=1` open the Settings / About windows on launch.
 

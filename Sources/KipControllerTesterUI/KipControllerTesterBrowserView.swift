@@ -110,7 +110,6 @@ public struct KipControllerTesterBrowserView: View {
                     }
                 }
             }
-            .fixedSize(horizontal: true, vertical: false)
             Spacer(minLength: 12)
             StatusCapsule(device: model.selectedDevice)
         }

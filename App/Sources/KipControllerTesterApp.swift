@@ -54,6 +54,10 @@ struct KipControllerTesterApp: App {
                 rumbleLocations: [.whole, .leftHandle, .rightHandle]
             )
             return MockControllerInputProvider(devices: xbox.devices + dualSense.devices)
+        case "many", "many-all", "many-animated":
+            let mock = MockControllerInputProvider(devices: manyMockDevices())
+            mock.demoStyle = demoStyle(for: mockMode)
+            return mock
         case "triple", "triple-all":
             let xbox = MockControllerInputProvider.xboxSeriesX(
                 rumbleLocations: [.whole, .leftHandle, .rightHandle]
@@ -74,6 +78,85 @@ struct KipControllerTesterApp: App {
         default:
             return GameControllerInputProvider()
         }
+    }
+
+    /// Seven mock controllers for checking the device strip and mixed extra-button layouts:
+    /// three standard controllers without extras and four with extra buttons.
+    private static func manyMockDevices() -> [ControllerDeviceInfo] {
+        func xbox(
+            id: String,
+            name: String,
+            model: ControllerModel,
+            transport: ControllerTransport,
+            battery: Float,
+            extras: Int = 0
+        ) -> ControllerDeviceInfo {
+            let provider = MockControllerInputProvider.xboxSeriesX(
+                rumbleLocations: [.whole, .leftHandle, .rightHandle],
+                extraButtons: (1...max(extras, 1)).prefix(extras).map {
+                    ExtraButton(id: "\(id)-extra-\($0)", index: $0)
+                }
+            )
+            var device = provider.devices[0]
+            device.id = id
+            device.name = name
+            device.model = model
+            device.transport = transport
+            device.battery = ControllerBattery(level: battery, state: .discharging)
+            return device
+        }
+
+        func dualSense(
+            id: String,
+            name: String,
+            transport: ControllerTransport,
+            battery: Float,
+            extras: Int = 0
+        ) -> ControllerDeviceInfo {
+            let provider = MockControllerInputProvider.dualSense(
+                rumbleLocations: [.whole, .leftHandle, .rightHandle]
+            )
+            var device = provider.devices[0]
+            device.id = id
+            device.name = name
+            device.transport = transport
+            device.battery = ControllerBattery(level: battery, state: .discharging)
+            device.capabilities.extraButtons = (1...max(extras, 1)).prefix(extras).map {
+                ExtraButton(id: "\(id)-extra-\($0)", index: $0)
+            }
+            return device
+        }
+
+        func switchPro(
+            id: String,
+            name: String,
+            transport: ControllerTransport,
+            battery: Float,
+            extras: Int = 0
+        ) -> ControllerDeviceInfo {
+            let provider = MockControllerInputProvider.switchPro(
+                rumbleLocations: [.whole, .leftHandle, .rightHandle]
+            )
+            var device = provider.devices[0]
+            device.id = id
+            device.name = name
+            device.transport = transport
+            device.battery = ControllerBattery(level: battery, state: .discharging)
+            device.capabilities.extraButtons = (1...max(extras, 1)).prefix(extras).map {
+                ExtraButton(id: "\(id)-extra-\($0)", index: $0)
+            }
+            return device
+        }
+
+        return [
+            xbox(id: "mock-many-xsx", name: "Xbox 无线手柄", model: .xboxSeriesX, transport: .bluetooth, battery: 0.82),
+            xbox(id: "mock-many-elite", name: "Xbox Elite 无线手柄", model: .xboxEliteSeries2, transport: .bluetooth, battery: 0.67, extras: 4),
+            xbox(id: "mock-many-thirdxbox", name: "第三方 Xbox 手柄", model: .xboxSeriesX, transport: .usb, battery: 0.91, extras: 2),
+            dualSense(id: "mock-many-dualsense", name: "DualSense 无线手柄", transport: .bluetooth, battery: 0.64),
+            dualSense(id: "mock-many-edge", name: "DualSense Edge 无线手柄", transport: .usb, battery: 0.73, extras: 2),
+            switchPro(id: "mock-many-switch", name: "Nintendo Switch Pro 手柄", transport: .bluetooth, battery: 0.78),
+            switchPro(id: "mock-many-thirdswitch", name: "第三方 Switch 手柄", transport: .bluetooth, battery: 0.51, extras: 3),
+        ]
     }
 
     private static func demoStyle(for mockMode: String) -> MockDemoStyle {
