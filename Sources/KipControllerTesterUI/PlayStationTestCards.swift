@@ -40,10 +40,7 @@ struct AdaptiveTriggerCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            CardHeader(
-                title: L10n.t("自适应扳机", "Adaptive Triggers"),
-                helpText: L10n.t("通过 GCDualSenseAdaptiveTrigger 给 L2 / R2 设置阻力效果，切换手柄或退出应用时会关闭。", "Applies resistance to L2 / R2 with GCDualSenseAdaptiveTrigger. Turned off when switching controllers or quitting.")
-            )
+            CardHeader(title: L10n.t("自适应扳机", "Adaptive Triggers"))
 
             Picker(L10n.t("扳机", "Trigger"), selection: $side) {
                 Text(brand.triggerLabel(left: true)).tag(AdaptiveTriggerSide.left)
@@ -179,10 +176,7 @@ struct TouchpadCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 8) {
-                CardHeader(
-                    title: ControllerButton.touchpad.label(for: brand),
-                    helpText: L10n.t("显示触摸板两指位置（归一化 -1.00 ~ +1.00）与按下状态。", "Shows both touch positions (normalized -1.00 to +1.00) and press state.")
-                )
+                CardHeader(title: ControllerButton.touchpad.label(for: brand))
                 Spacer()
                 Text(isPressed ? L10n.t("按下", "Pressed") : L10n.t("未按下", "Released"))
                     .font(.system(size: 11, weight: .medium))
@@ -296,10 +290,7 @@ struct MotionCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            CardHeader(
-                title: L10n.t("体感", "Motion"),
-                helpText: L10n.t("陀螺仪显示三轴角速度（°/s），加速度计显示三轴加速度（g）。", "Gyroscope shows three-axis angular velocity (°/s); accelerometer shows three-axis acceleration (g).")
-            )
+            CardHeader(title: L10n.t("体感", "Motion"))
             HStack(alignment: .top, spacing: 16) {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(L10n.t("陀螺仪 °/s", "Gyroscope °/s"))
@@ -390,10 +381,7 @@ struct LightbarCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            CardHeader(
-                title: L10n.t("灯条颜色", "Lightbar Color"),
-                helpText: L10n.t("通过 GCDeviceLight 设置灯条颜色；退出测试或断开手柄时恢复连接时的颜色。", "Sets the lightbar color through GCDeviceLight. Restored when testing ends or the controller disconnects.")
-            )
+            CardHeader(title: L10n.t("灯条颜色", "Lightbar Color"))
 
             HStack(spacing: 8) {
                 ForEach(Self.swatches, id: \.zh) { item in

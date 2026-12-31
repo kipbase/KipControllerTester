@@ -30,20 +30,11 @@ struct AppBackground: View {
 
 struct CardHeader: View {
     let title: String
-    var helpText: String?
 
     var body: some View {
-        HStack(spacing: 6) {
-            Text(title)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(KipTheme.textPrimary)
-            if let helpText {
-                Image(systemName: "info.circle")
-                    .font(.system(size: 11))
-                    .foregroundStyle(KipTheme.textTertiary)
-                    .help(helpText)
-            }
-        }
+        Text(title)
+            .font(.system(size: 15, weight: .semibold))
+            .foregroundStyle(KipTheme.textPrimary)
     }
 }
 
@@ -288,7 +279,7 @@ struct SticksCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            CardHeader(title: L10n.t("摇杆", "Sticks"), helpText: L10n.t("显示左右摇杆的原始位置，范围 -1.00 ~ +1.00。", "Shows raw left and right stick positions, range -1.00 to +1.00."))
+            CardHeader(title: L10n.t("摇杆", "Sticks"))
             HStack(spacing: 16) {
                 StickPadView(
                     title: L10n.t("左摇杆", "Left Stick"),
@@ -385,12 +376,7 @@ struct TriggersCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            CardHeader(
-                title: L10n.t("扳机", "Triggers"),
-                helpText: brand == .switch
-                    ? L10n.t("显示 ZL / ZR 是否按下。", "Shows whether ZL / ZR is pressed.")
-                    : L10n.t("显示 \(brand.triggerLabel(left: true)) / \(brand.triggerLabel(left: false)) 的模拟行程，0% ~ 100%。", "Shows analog travel for \(brand.triggerLabel(left: true)) / \(brand.triggerLabel(left: false)), 0% to 100%.")
-            )
+            CardHeader(title: L10n.t("扳机", "Triggers"))
             if brand == .switch {
                 SwitchTriggerPair(
                     leftPressed: snapshot.leftTrigger > 0.5,
@@ -534,10 +520,7 @@ struct RumbleCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            CardHeader(
-                title: L10n.t("震动测试", "Rumble Test"),
-                helpText: L10n.t("按手柄在 macOS 上暴露的震动执行器测试，支持独立握柄马达时会分别显示左 / 右马达。", "Tests the haptic actuators exposed by macOS. Separate left and right handle motors appear when available.")
-            )
+            CardHeader(title: L10n.t("震动测试", "Rumble Test"))
 
             if !hasDevice {
                 Text(L10n.t("连接手柄后可测试震动", "Connect a controller to test rumble"))
