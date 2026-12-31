@@ -26,7 +26,7 @@ public struct KipControllerTesterBrowserView: View {
             .padding(28)
         }
         .frame(minWidth: 1120, minHeight: 760)
-        .background(WindowTitleBridge(title: L10n.t("手柄测试", "Controller Tester")))
+        .background(WindowTitleBridge(title: "KipControllerTester"))
         .onAppear {
             settings.applyAppearance()
             model.start()

@@ -73,7 +73,7 @@ struct KipControllerTesterApp: App {
 
     var body: some Scene {
         let _ = settings.language
-        WindowGroup(L10n.t("手柄测试", "Controller Tester")) {
+        WindowGroup("KipControllerTester") {
             if isCalibrationMode {
                 HotspotCalibrationView()
             } else {
