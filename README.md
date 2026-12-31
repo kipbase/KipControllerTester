@@ -4,7 +4,7 @@ English | [简体中文](README.zh-CN.md)
 
 <img src="Resources/Assets.xcassets/AppIcon.appiconset/icon_256.png" width="128" alt="KipControllerTester icon">
 
-A native macOS controller test tool for Xbox, PlayStation, and Nintendo Switch controllers.
+A native macOS controller test tool for Xbox (including Xbox Elite Series 1 and Series 2), PlayStation, and Nintendo Switch controllers.
 Besides the standalone app, it ships as a reusable Swift Package (`KipControllerTesterCore` +
 `KipControllerTesterUI`) that KipDeck embeds as its built-in controller test window.
 
@@ -21,14 +21,16 @@ Besides the standalone app, it ships as a reusable Swift Package (`KipController
   artwork, connection transport, and battery level; shows a clear empty state when none are
   connected.
 - **Button test**: controller artwork with live pressed-state highlights for every button, with
-  five selectable highlight colors.
+  five selectable highlight colors. Xbox Elite Series 1 / 2 controllers use dedicated artwork
+  with calibrated LB / RB contours and the four P1–P4 paddles displayed beside the controller.
 - **Sticks**: raw left / right stick positions (-1.00 to +1.00) and press state.
 - **Triggers**: analog travel for Xbox LT / RT and PlayStation L2 / R2, digital ZL / ZR for
   Switch, and DualSense adaptive-trigger resistance effects on L2 / R2.
 - **Extra buttons**: when a controller exposes buttons beyond the standard layout (paddles,
-  extra shoulder buttons, vendor/programmable buttons), they appear as neutral Extra 1,
-  Extra 2, ... tiles in the right column. Physical location is not guessed; buttons mirrored
-  onto an existing standard button cannot be distinguished.
+  extra shoulder buttons, vendor/programmable buttons), they appear as neutral `B1`, `B2`,
+  ... tiles in the right column. Physical location is not guessed; buttons mirrored onto an
+  existing standard button cannot be distinguished. Official Xbox Elite paddles are shown in
+  the dedicated Elite artwork instead of this card.
 - **Rumble test**: triggers only the haptic localities the controller actually reports (whole
   controller, left / right handle, left / right trigger).
 - **PlayStation extras**: DualSense touchpad, motion sensors (gyroscope and accelerometer), and
@@ -80,9 +82,11 @@ open -n dist/KipControllerTester.app --env KIPCONTROLLERTESTER_MOCK_UI=1
 ```
 
 `KIPCONTROLLERTESTER_MOCK_UI` accepts `1` (Xbox), `dualsense`, `switch`, `extra` (Xbox with
-extra buttons), `elite` (Xbox Elite mock), `many` (seven mock controllers, mixed with and without extra buttons), `both` (Xbox + DualSense), `triple` (all three), and `-all` / `-animated` suffixes that press every
-button for screenshots or demo runs. `KIPCONTROLLERTESTER_OPEN_SETTINGS=1` and
+extra buttons), `elite` (Xbox Elite Series 2 with four paddles), `many` (seven mock controllers,
+mixed with and without extra buttons), `both` (Xbox + DualSense), `triple` (all three), and
+`-all` / `-animated` suffixes that press every button for screenshots or demo runs. `KIPCONTROLLERTESTER_OPEN_SETTINGS=1` and
 `KIPCONTROLLERTESTER_OPEN_ABOUT=1` open the Settings / About windows on launch.
+`KIPCONTROLLERTESTER_CALIBRATE=1` opens the hotspot calibration tool (`=elite` for Xbox Elite).
 
 ## Structure
 

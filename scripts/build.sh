@@ -14,7 +14,7 @@ xcodegen generate
 
 PROJECT_VERSION="$(sed -n 's/^[[:space:]]*MARKETING_VERSION:[[:space:]]*\(.*\)$/\1/p' project.yml | head -1 | tr -d '"')"
 PROJECT_BUILD_NUMBER="$(sed -n 's/^[[:space:]]*CURRENT_PROJECT_VERSION:[[:space:]]*\(.*\)$/\1/p' project.yml | head -1 | tr -d '"')"
-VERSION="${KIPCONTROLLERTESTER_VERSION:-${PROJECT_VERSION:-0.1.0}}"
+VERSION="${KIPCONTROLLERTESTER_VERSION:-${PROJECT_VERSION:-0.1.1}}"
 VERSION="${VERSION#v}"
 BUILD_NUMBER="${KIPCONTROLLERTESTER_BUILD_NUMBER:-${PROJECT_BUILD_NUMBER:-1}}"
 

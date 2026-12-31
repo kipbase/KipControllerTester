@@ -11,7 +11,7 @@ public enum KipControllerTesterInfo {
 
     /// Keep in sync with MARKETING_VERSION in project.yml; used when embedded in a host app
     /// (standalone runs read the version from the app bundle).
-    static let fallbackVersion = "0.1.0"
+    static let fallbackVersion = "0.1.1"
 
     public static var version: String {
         if Bundle.main.bundleIdentifier == "com.kipbase.KipControllerTester",

@@ -5,6 +5,26 @@ All notable changes to KipControllerTester are documented in this file.
 This project follows [Semantic Versioning](https://semver.org/) and the format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.1.1] - 2026-12-31
+
+### Added
+
+- Xbox Elite Wireless Controller Series 1 and Series 2 detection using Microsoft HID product IDs with a product-name fallback; third-party controllers with paddles are not labeled as official Elite models.
+- Dedicated Xbox Elite artwork and test layout: redesigned LB / RB contours and the four P1–P4 paddles displayed beside the controller, with live pressed-state highlights and paddle input mapping.
+- Hotspot calibration support for Xbox Elite, including the four paddle contours.
+- Extra buttons beyond the standard layout now appear as neutral `B1`–`Bn` tiles in a four-column grid in the right column.
+- Mock modes for Xbox Elite (`elite`, `elite-all`, `elite-animated`) and a seven-controller showcase set, with neutral third-party device names.
+
+### Changed
+
+- The connected-controller strip scrolls horizontally when many controllers are connected.
+- Removed decorative info icons from test-card headers.
+
+### Fixed
+
+- Filtered analog stick direction and touchpad axis regions out of the extra-buttons list on real controllers.
+- Official Xbox Elite paddles are shown only in the dedicated Elite artwork instead of being duplicated in the generic extra-buttons card.
+
 ## [0.1.0] - 2026-12-31
 
 ### Added
