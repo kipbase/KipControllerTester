@@ -48,6 +48,17 @@ Besides the standalone app, it ships as a reusable Swift Package (`KipController
 > Building requires Xcode 27 (Swift 6) and
 > [XcodeGen](https://github.com/yonaskolb/XcodeGen).
 
+## Download
+
+Grab the latest DMG from [GitHub Releases](https://github.com/kipbase/KipControllerTester/releases),
+open it, and drag KipControllerTester into Applications.
+
+The app is ad-hoc signed and not notarized with an Apple Developer ID. On first launch macOS will
+block it: open **System Settings → Privacy & Security**, scroll down, and click **Open Anyway**.
+This is needed once per install or update.
+
+Each release is tested, built, and packaged into a DMG by GitHub Actions when a `v*` tag is pushed.
+
 ## Build from Source
 
 ```bash

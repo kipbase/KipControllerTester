@@ -14,6 +14,7 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Hotspot calibration support for Xbox Elite, including the four paddle contours.
 - Extra buttons beyond the standard layout now appear as neutral `B1`–`Bn` tiles in a four-column grid in the right column.
 - Mock modes for Xbox Elite (`elite`, `elite-all`, `elite-animated`) and a seven-controller showcase set, with neutral third-party device names.
+- GitHub Actions release workflow: pushing a `v*` tag runs tests, builds an ad-hoc signed app, packages a DMG with its SHA-256 checksum, and publishes it to GitHub Releases.
 
 ### Changed
 

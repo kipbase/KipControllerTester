@@ -32,6 +32,14 @@
 
 > 构建需要 Xcode 27（Swift 6）和 [XcodeGen](https://github.com/yonaskolb/XcodeGen)。
 
+## 下载安装
+
+从 [GitHub Releases](https://github.com/kipbase/KipControllerTester/releases) 下载最新 DMG，打开后把 KipControllerTester 拖进 Applications 即可。
+
+应用使用 ad-hoc 签名，尚未使用 Apple Developer ID 公证。首次打开时 macOS 会拦截：请前往 **系统设置 → 隐私与安全性**，拉到下方点击 **仍要打开**。每次安装或更新只需操作一次。
+
+每次推送 `v*` 标签后，GitHub Actions 会自动运行测试、构建并打包 DMG 到对应的 GitHub Release。
+
 ## 从源码构建
 
 ```bash

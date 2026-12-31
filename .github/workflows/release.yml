@@ -1,0 +1,58 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build DMG and publish release
+    runs-on: xcode-27
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Run tests
+        run: swift test
+
+      - name: Build app (ad-hoc signed)
+        env:
+          KIPCONTROLLERTESTER_SIGN_IDENTITY: "-"
+        run: ./scripts/build.sh
+
+      - name: Package DMG
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF_NAME#v}"
+          STAGING="dist/dmg-staging"
+          rm -rf "$STAGING"
+          mkdir -p "$STAGING"
+          cp -R dist/KipControllerTester.app "$STAGING/"
+          ln -s /Applications "$STAGING/Applications"
+          hdiutil create \
+            -volname "KipControllerTester" \
+            -srcfolder "$STAGING" \
+            -ov -format UDZO \
+            "dist/KipControllerTester-${VERSION}.dmg"
+          shasum -a 256 "dist/KipControllerTester-${VERSION}.dmg" \
+            > "dist/KipControllerTester-${VERSION}.dmg.sha256"
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF_NAME#v}"
+          gh release create "$GITHUB_REF_NAME" \
+            "dist/KipControllerTester-${VERSION}.dmg" \
+            "dist/KipControllerTester-${VERSION}.dmg.sha256" \
+            --title "KipControllerTester ${VERSION}" \
+            --generate-notes
