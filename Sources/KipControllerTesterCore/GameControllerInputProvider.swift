@@ -118,10 +118,10 @@ public final class GameControllerInputProvider: ControllerInputProvider {
     private func attach(_ controller: GCController, id: String) {
         controllers[id] = controller
         controller.handlerQueue = .main
+        let hid = HIDTransportLookup.identity(for: controller)
+        let brand = Self.brand(for: controller, hid: hid)
         let includesElitePaddles: Bool
         if let gamepad = controller.extendedGamepad {
-            let hid = HIDTransportLookup.identity(for: controller)
-            let brand = Self.brand(for: controller, hid: hid)
             let model = Self.model(for: controller, brand: brand, hid: hid)
             includesElitePaddles = model.isXboxElite
             extraButtonInputs[id] = Self.extraButtonEntries(
@@ -139,6 +139,7 @@ public final class GameControllerInputProvider: ControllerInputProvider {
                 let snapshot = Self.snapshot(
                     from: gamepad,
                     controller: controller,
+                    brand: brand,
                     timestamp: CACurrentMediaTime(),
                     extraButtonInputs: self.extraButtonInputs[id] ?? [],
                     includeXboxPaddles: includesElitePaddles
@@ -160,6 +161,7 @@ public final class GameControllerInputProvider: ControllerInputProvider {
                     let snapshot = Self.snapshot(
                         from: gamepad,
                         controller: controller,
+                        brand: brand,
                         timestamp: CACurrentMediaTime(),
                         extraButtonInputs: self.extraButtonInputs[id] ?? [],
                         includeXboxPaddles: includesElitePaddles
@@ -563,9 +565,29 @@ public final class GameControllerInputProvider: ControllerInputProvider {
 
     // MARK: - Snapshot
 
+    /// Maps a GameController face-button role to the tester's positional button.
+    ///
+    /// Xbox and PlayStation profiles report face buttons by position (`buttonA` is the bottom
+    /// button), but macOS reports a Switch Pro's face buttons by the printed letter (`buttonA`
+    /// is the physical A on the right), so Swap A/B and X/Y for `.switch` brands.
+    nonisolated static func logicalFaceButton(
+        for button: ControllerButton,
+        brand: ControllerBrand
+    ) -> ControllerButton {
+        guard brand == .switch else { return button }
+        switch button {
+        case .a: return .b
+        case .b: return .a
+        case .x: return .y
+        case .y: return .x
+        default: return button
+        }
+    }
+
     static func snapshot(
         from gamepad: GCExtendedGamepad,
         controller: GCController,
+        brand: ControllerBrand = .generic,
         timestamp: TimeInterval,
         extraButtonInputs: [(id: String, input: GCControllerButtonInput)] = [],
         includeXboxPaddles: Bool = false
@@ -590,7 +612,7 @@ public final class GameControllerInputProvider: ControllerInputProvider {
             (.dpadRight, gamepad.dpad.right),
         ]
         for (button, input) in elementMap where input?.isPressed == true {
-            buttons.insert(button)
+            buttons.insert(Self.logicalFaceButton(for: button, brand: brand))
         }
 
         if controller.physicalInputProfile.buttons[GCInputButtonShare]?.isPressed == true {

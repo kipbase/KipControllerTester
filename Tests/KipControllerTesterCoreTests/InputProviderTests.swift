@@ -33,6 +33,23 @@ struct ControllerModelTests {
         #expect(ControllerModel.xboxSeriesX.displayName == CoreL10n.t("Xbox Series X|S 型", "Xbox Series X|S"))
         #expect(ControllerButton.share.label(for: .xbox) == "Share")
     }
+
+    @Test func switchFaceButtonsFollowPrintedLetters() {
+        // macOS GameController: buttonA is the printed A on the right, buttonB the bottom B.
+        #expect(GameControllerInputProvider.logicalFaceButton(for: .a, brand: .switch) == .b)
+        #expect(GameControllerInputProvider.logicalFaceButton(for: .b, brand: .switch) == .a)
+        #expect(GameControllerInputProvider.logicalFaceButton(for: .x, brand: .switch) == .y)
+        #expect(GameControllerInputProvider.logicalFaceButton(for: .y, brand: .switch) == .x)
+        // Other brands stay positional.
+        for brand in [ControllerBrand.xbox, .playStation, .generic] {
+            #expect(GameControllerInputProvider.logicalFaceButton(for: .a, brand: brand) == .a)
+            #expect(GameControllerInputProvider.logicalFaceButton(for: .b, brand: brand) == .b)
+            #expect(GameControllerInputProvider.logicalFaceButton(for: .x, brand: brand) == .x)
+            #expect(GameControllerInputProvider.logicalFaceButton(for: .y, brand: brand) == .y)
+        }
+        // Non-face buttons are untouched for Switch.
+        #expect(GameControllerInputProvider.logicalFaceButton(for: .dpadUp, brand: .switch) == .dpadUp)
+    }
 }
 
 struct ControllerRumbleLocationTests {

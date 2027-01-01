@@ -3,8 +3,10 @@ import Foundation
 /// Logical controller buttons shared by all supported brands.
 ///
 /// Face buttons are stored by physical position (`.a` is the bottom face button,
-/// `.b` the right, `.x` the left, `.y` the top), matching how Apple GameController
-/// maps third-party layouts. Use ``label(for:brand:)`` for the platform-facing name.
+/// `.b` the right, `.x` the left, `.y` the top). Xbox and PlayStation profiles map
+/// that way in Apple GameController; macOS maps Switch Pro face buttons by the
+/// printed letter, so `GameControllerInputProvider` swaps A/B and X/Y for `.switch`.
+/// Use ``label(for:brand:)`` for the platform-facing name.
 public enum ControllerButton: String, CaseIterable, Sendable, Codable {
     case a, b, x, y
 
