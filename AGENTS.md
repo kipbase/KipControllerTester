@@ -62,7 +62,7 @@ swift scripts/probe-controller.swift   # 连上手柄后打印 vendorName / supp
 - 因此 Tester 的 `.switch` 逻辑原先按物理位置理解 `buttonA/B/X/Y` 是错的（会把 A/B、X/Y 显示成对调）。修复：`GameControllerInputProvider.logicalFaceButton(for:brand:)` 对 `.switch` 交换 A/B、X/Y；`snapshot(from:controller:brand:...)` 增加 `brand` 参数；单测 `switchFaceButtonsFollowPrintedLetters`。
 - 陀螺仪双源回退（`SwitchProHIDMotion.swift` + `GameControllerInputProvider`）：macOS 可能让 `GCMotion` 暴露且 `hasRotationRate = true` 但数值全 0（nxnative 文档 “Switch Pro Controller advertises motion but sends zeroes”），朋友的魔派赤兔 2 Lite 即此类。实现参照 nxnative：
   - `GCMotion` 活性检查：记录第一帧旋转速率，任一分量发生变化才标记为 live；live 后一直优先用 `GCMotion`（仅加速度变化不算）。
-  - `IOHIDManager` 以非独占、仅匹配 `057E:2009` / `057E:2006` 的方式监听 `0x30` 报告（≥49 字节），自行解码最后一帧 IMU（3 帧 × 6 个 little-endian int16，accel `1/4096 G`、gyro `0.070 deg/s/count`，换算到 Switch 坐标系）；全 0 块丢弃，重复计数器跳过；样本 300ms 过期，设备在线窗口 1s。
+  - `IOHIDManager` 以非独占、仅匹配 `057E:2009` 的方式监听 `0x30` 报告（≥49 字节），匹配回调中跳过 `GCSyntheticDevice` 合成设备（与 nxnative 一致），自行解码最后一帧 IMU（3 帧 × 6 个 little-endian int16，accel `1/4096 G`、gyro `0.070 deg/s/count`，换算到 Switch 坐标系）；全 0 块丢弃，重复计数器跳过；样本 300ms 过期，设备在线窗口 1s。
   - 仅当「恰好 1 个 `.switch` 控制器 + 恰好 1 个在线 HID 设备」时配对（不猜多设备）；`GCMotion` 未 live 且有新鲜 HID 样本时覆盖 snapshot 的 gyro/accel，HID 样本回调会主动触发一次 snapshot 更新。
   - 单测：`Tests/KipControllerTesterCoreTests/SwitchProMotionTests.swift`（解码、全 0 丢弃、错误报告 ID/短报告）。
 - 注意：KipDeck 嵌入 Tester 走 `ControllerHubInputProvider`（`GamepadButton` → `ControllerButton` 1:1 映射），目前没有对 `.switch` 做 A/B、X/Y 交换；若内嵌窗口也测 Switch 手柄可能同样对调。

@@ -90,14 +90,11 @@ final class SwitchProHIDMotionSource {
         isStarted = true
 
         let manager = IOHIDManagerCreate(kCFAllocatorDefault, IOOptionBits(kIOHIDOptionsTypeNone))
-        // Official Pro Controller (057E:2009) and NS-mode third-party/clone pads that present
-        // as the same HID family (057E:2006).
-        let match: [[String: Any]] = [0x2009, 0x2006].map { productID in
-            [
-                kIOHIDVendorIDKey as String: 0x057E,
-                kIOHIDProductIDKey as String: productID,
-            ]
-        }
+        // Matches nxnative's table: Switch Pro Controller is vendor 0x057E, product 0x2009 only.
+        let match: [[String: Any]] = [[
+            kIOHIDVendorIDKey as String: 0x057E,
+            kIOHIDProductIDKey as String: 0x2009,
+        ]]
         IOHIDManagerSetDeviceMatchingMultiple(manager, match as CFArray)
         let context = Unmanaged.passUnretained(self).toOpaque()
         IOHIDManagerRegisterDeviceMatchingCallback(manager, switchProDeviceMatched, context)
@@ -153,13 +150,8 @@ final class SwitchProHIDMotionSource {
     fileprivate func handleInputReport(key: UInt, bytes: [UInt8]) {
         guard bytes.count >= SwitchProMotionReport.reportLength, bytes[0] == SwitchProMotionReport.reportID else { return }
         let now = CACurrentMediaTime()
-        let state: DeviceState
-        if let existing = devices[key] {
-            state = existing
-        } else {
-            state = DeviceState(now: now)
-            devices[key] = state
-        }
+        // Only devices accepted by the matching callback count; skipped synthetic devices never do.
+        guard let state = devices[key] else { return }
         state.lastReport = now
 
         // Repeated timer counter means the same report was delivered again, not another IMU block.
@@ -183,7 +175,9 @@ private func switchProDeviceMatched(
     sender: UnsafeMutableRawPointer?,
     device: IOHIDDevice
 ) {
-    guard let context else { return }
+    guard let context, result == kIOReturnSuccess else { return }
+    // Skip synthetic HID devices created by GameController, like nxnative does.
+    if (IOHIDDeviceGetProperty(device, "GCSyntheticDevice" as CFString) as? Bool) == true { return }
     let key = SwitchProHIDMotionSource.key(for: device)
     let product = IOHIDDeviceGetProperty(device, kIOHIDProductKey as CFString) as? String ?? "?"
     let source = Unmanaged<SwitchProHIDMotionSource>.fromOpaque(context).takeUnretainedValue()
