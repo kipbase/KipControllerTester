@@ -49,9 +49,26 @@ public protocol ControllerInputProvider: AnyObject {
     /// Returns `false` when the device has no lightbar or the provider cannot control it.
     @discardableResult
     func setLightbarColor(deviceID: String, color: LightbarColor?) -> Bool
+
+    /// Whether the system currently defers Home-button presses to this app.
+    /// Providers that cannot inspect the host setting report `.unknown`.
+    var homeButtonOverrideStatus: HomeButtonOverrideStatus { get }
+
+    /// Opens the system settings page where the user can add this app to
+    /// "Home Button Overrides" so Home presses reach the tester.
+    /// Returns `false` when the provider has no settings page to open.
+    @discardableResult
+    func openHomeButtonOverrideSettings() -> Bool
 }
 
 extension ControllerInputProvider {
+    /// Default: providers that do not inspect the system Home-button setting.
+    public var homeButtonOverrideStatus: HomeButtonOverrideStatus { .unknown }
+
+    /// Default: providers without a system settings link cannot open it.
+    @discardableResult
+    public func openHomeButtonOverrideSettings() -> Bool { false }
+
     /// Convenience: whole-controller rumble.
     @discardableResult
     public func startRumble(deviceID: String, intensity: Float, duration: TimeInterval) -> Bool {

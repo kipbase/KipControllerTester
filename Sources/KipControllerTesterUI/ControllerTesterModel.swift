@@ -25,6 +25,7 @@ public final class ControllerTesterModel {
     public private(set) var pollingRate: Double = 0
     public private(set) var testedButtons: Set<ControllerButton> = []
     public private(set) var testedExtraButtons: Set<String> = []
+    public private(set) var homeButtonOverrideStatus: HomeButtonOverrideStatus = .unknown
 
     private var tracker = PollingRateTracker(window: 1.0)
     private var lastSnapshotTime: TimeInterval = 0
@@ -52,6 +53,7 @@ public final class ControllerTesterModel {
         provider.onDevicesChanged = { [weak self] devices in
             guard let self else { return }
             self.devices = devices
+            self.refreshHomeButtonOverrideStatus()
             if let fixed = self.fixedDeviceID {
                 self.selectedDeviceID = fixed
             } else if let current = self.selectedDeviceID, devices.contains(where: { $0.id == current }) {
@@ -68,6 +70,7 @@ public final class ControllerTesterModel {
         }
 
         provider.start()
+        refreshHomeButtonOverrideStatus()
 
         devices = provider.devices
         if let fixed = fixedDeviceID {
@@ -123,12 +126,37 @@ public final class ControllerTesterModel {
     }
 
     private func refreshStaleState() {
+        refreshHomeButtonOverrideStatus()
         guard lastSnapshotTime > 0 else { return }
         if CACurrentMediaTime() - lastSnapshotTime > 1.1 {
             pollingRate = 0
             lastSnapshotTime = 0
             tracker.reset()
         }
+    }
+
+    // MARK: - Home button guidance
+
+    /// True when the selected controller has a Home button that macOS still consumes
+    /// for system gestures, so the tester should explain how to add the app to
+    /// "Home Button Overrides".
+    public var showsHomeButtonGuidance: Bool {
+        guard homeButtonOverrideStatus == .systemHandled,
+              let device = selectedDevice
+        else { return false }
+        return device.capabilities.buttons.contains(.home)
+    }
+
+    private func refreshHomeButtonOverrideStatus() {
+        let status = provider.homeButtonOverrideStatus
+        if status != homeButtonOverrideStatus {
+            homeButtonOverrideStatus = status
+        }
+    }
+
+    @discardableResult
+    public func openHomeButtonOverrideSettings() -> Bool {
+        provider.openHomeButtonOverrideSettings()
     }
 
     // MARK: - Rumble

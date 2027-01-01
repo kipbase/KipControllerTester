@@ -12,10 +12,13 @@ import os
 @MainActor
 public final class GameControllerInputProvider: ControllerInputProvider {
     public private(set) var devices: [ControllerDeviceInfo] = []
+    public private(set) var homeButtonOverrideStatus: HomeButtonOverrideStatus = .unknown
     public var onDevicesChanged: (([ControllerDeviceInfo]) -> Void)?
     public var onSnapshot: ((String, ControllerSnapshot) -> Void)?
 
     private var controllers: [String: GCController] = [:]
+    private var homeSettingsManager: AnyObject?
+    private var homeSettingsTask: Task<Void, Never>?
     private var brands: [String: ControllerBrand] = [:]
     private var motionLive: [String: Bool] = [:]
     private var motionFirstRotation: [String: SIMD3<Double>] = [:]
@@ -49,6 +52,7 @@ public final class GameControllerInputProvider: ControllerInputProvider {
         }
 
         syncControllers()
+        startHomeButtonSettingsMonitor()
         switchProMotion.onSample = { [weak self] sample in
             self?.handleHIDMotionSample(sample)
         }
@@ -74,6 +78,10 @@ public final class GameControllerInputProvider: ControllerInputProvider {
         brands.removeAll()
         motionLive.removeAll()
         motionFirstRotation.removeAll()
+        homeSettingsTask?.cancel()
+        homeSettingsTask = nil
+        homeSettingsManager = nil
+        homeButtonOverrideStatus = .unknown
         switchProMotion.stop()
 
         if !devices.isEmpty {
@@ -102,6 +110,7 @@ public final class GameControllerInputProvider: ControllerInputProvider {
         }
 
         publishDevices(for: current, allowTransportRetry: true)
+        refreshHomeButtonOverrideStatus()
     }
 
     /// Publishes the latest metadata. HID registry entries can appear a moment after
@@ -207,6 +216,67 @@ public final class GameControllerInputProvider: ControllerInputProvider {
             ?? controller.extendedGamepad?.buttonHome
         guard let home, home.preferredSystemGestureState != .disabled else { return }
         home.preferredSystemGestureState = .disabled
+    }
+
+    // MARK: - Home button system override (macOS 27+)
+
+    /// Watches System Settings → Game Controllers → "Home Button Overrides".
+    /// Access to the settings manager is only granted while a controller is connected,
+    /// so reads are retried whenever the controller list changes.
+    private func startHomeButtonSettingsMonitor() {
+        guard #available(macOS 27.0, *) else { return }
+        homeSettingsTask?.cancel()
+        let manager = GCControllerHomeButtonSettingsManager()
+        homeSettingsManager = manager
+        homeSettingsTask = Task { [weak self] in
+            self?.refreshHomeButtonOverrideStatus()
+            for await _ in manager.settingsUpdates {
+                guard !Task.isCancelled else { break }
+                self?.refreshHomeButtonOverrideStatus()
+            }
+        }
+    }
+
+    private func refreshHomeButtonOverrideStatus() {
+        guard #available(macOS 27.0, *),
+              let manager = homeSettingsManager as? GCControllerHomeButtonSettingsManager,
+              !GCController.controllers().isEmpty
+        else {
+            setHomeButtonOverrideStatus(.unknown)
+            return
+        }
+        do {
+            let action = try manager.controllerHomeButtonInAppAction.action
+            let status: HomeButtonOverrideStatus = switch action {
+            case .systemDefault: .systemHandled
+            case .defer, .disabled: .granted
+            default: .unknown
+            }
+            setHomeButtonOverrideStatus(status)
+        } catch {
+            log.debug("Home button override status unavailable: \(error.localizedDescription, privacy: .public)")
+            setHomeButtonOverrideStatus(.unknown)
+        }
+    }
+
+    private func setHomeButtonOverrideStatus(_ status: HomeButtonOverrideStatus) {
+        guard status != homeButtonOverrideStatus else { return }
+        homeButtonOverrideStatus = status
+        log.info("Home button override status: \(String(describing: status), privacy: .public)")
+    }
+
+    @discardableResult
+    public func openHomeButtonOverrideSettings() -> Bool {
+        guard #available(macOS 27.0, *),
+              let manager = homeSettingsManager as? GCControllerHomeButtonSettingsManager
+        else { return false }
+        do {
+            try manager.openControllerHomeButtonSettings(for: .customizeInAppAction)
+            return true
+        } catch {
+            log.error("Unable to open Home button settings: \(error.localizedDescription, privacy: .public)")
+            return false
+        }
     }
 
     private func teardown(_ controller: GCController, id: String) {

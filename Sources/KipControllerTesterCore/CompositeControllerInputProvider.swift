@@ -80,6 +80,18 @@ public final class CompositeControllerInputProvider: ControllerInputProvider {
         provider(for: deviceID)?.setLightbarColor(deviceID: deviceID, color: color) ?? false
     }
 
+    public var homeButtonOverrideStatus: HomeButtonOverrideStatus {
+        providers.map(\.homeButtonOverrideStatus).first { $0 != .unknown } ?? .unknown
+    }
+
+    @discardableResult
+    public func openHomeButtonOverrideSettings() -> Bool {
+        for provider in providers where provider.openHomeButtonOverrideSettings() {
+            return true
+        }
+        return false
+    }
+
     private func provider(for deviceID: String) -> (any ControllerInputProvider)? {
         providers.first { provider in
             provider.devices.contains { $0.id == deviceID }

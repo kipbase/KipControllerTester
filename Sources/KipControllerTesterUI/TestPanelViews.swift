@@ -64,6 +64,11 @@ struct TesterPanelContent: View {
             // the right column taller than the window on shorter displays, so it scrolls.
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(spacing: 14) {
+                    if model.showsHomeButtonGuidance {
+                        HomeButtonGuidanceCard {
+                            _ = model.openHomeButtonOverrideSettings()
+                        }
+                    }
                     SticksCard(snapshot: model.snapshot, brand: brand)
                     TriggersCard(snapshot: model.snapshot, brand: brand)
                     if !capabilities.extraButtons.isEmpty {
@@ -94,6 +99,44 @@ struct TesterPanelContent: View {
             }
             .frame(width: 330)
         }
+    }
+}
+
+// MARK: - Home button override guidance
+
+/// Shown while the app is not yet in System Settings → Game Controllers →
+/// "Home Button Overrides", so macOS still consumes Home presses (Games / Game Overlay).
+struct HomeButtonGuidanceCard: View {
+    let onOpenSettings: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Image(systemName: "house.fill")
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .foregroundStyle(KipTheme.accent)
+                CardHeader(title: L10n.t("让 Home 键在测试中可用", "Make the Home button testable"))
+            }
+
+            Text(L10n.t(
+                "macOS 默认把 Home 键留给系统，按下会打开“游戏”或游戏叠层。请前往“系统设置 → 游戏控制器 → 主屏幕按钮覆盖”，点“+”添加 KipControllerTester，即可在这里直接测试 Home 键。",
+                "macOS reserves the Home button for the system, so pressing it opens Games or the Game Overlay. Go to System Settings → Game Controllers → Home Button Overrides, click “+” and add KipControllerTester to test the Home button here."
+            ))
+            .font(.system(size: 11.5))
+            .foregroundStyle(KipTheme.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+
+            Button(action: onOpenSettings) {
+                Label(L10n.t("打开系统设置…", "Open System Settings…"), systemImage: "gearshape")
+                    .font(.system(size: 12.5, weight: .medium))
+            }
+            .buttonStyle(.glass)
+            .buttonBorderShape(.capsule)
+            .controlSize(.regular)
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .testerCard()
     }
 }
 

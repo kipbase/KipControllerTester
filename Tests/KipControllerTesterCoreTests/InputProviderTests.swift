@@ -201,3 +201,61 @@ struct SwitchProTests {
         #expect(device.capabilities.rumbleLocations.contains(.leftHandle))
     }
 }
+
+@MainActor
+struct HomeButtonOverrideTests {
+    final class StubProvider: ControllerInputProvider {
+        var devices: [ControllerDeviceInfo] = []
+        var onDevicesChanged: (([ControllerDeviceInfo]) -> Void)?
+        var onSnapshot: ((String, ControllerSnapshot) -> Void)?
+        let status: HomeButtonOverrideStatus
+        var opened = false
+
+        init(status: HomeButtonOverrideStatus) {
+            self.status = status
+        }
+
+        func start() {}
+        func stop() {}
+
+        var homeButtonOverrideStatus: HomeButtonOverrideStatus { status }
+
+        func openHomeButtonOverrideSettings() -> Bool {
+            opened = true
+            return true
+        }
+
+        @discardableResult
+        func startRumble(
+            deviceID: String,
+            location: ControllerRumbleLocation,
+            intensity: Float,
+            duration: TimeInterval
+        ) -> Bool { false }
+
+        func stopRumble(deviceID: String, location: ControllerRumbleLocation) {}
+        func stopRumble(deviceID: String) {}
+    }
+
+    @Test func defaultProviderReportsUnknownStatus() {
+        let mock = MockControllerInputProvider.xboxSeriesX()
+        #expect(mock.homeButtonOverrideStatus == .unknown)
+        #expect(!mock.openHomeButtonOverrideSettings())
+    }
+
+    @Test func compositeForwardsHomeButtonStatusAndSettingsLink() {
+        let mock = MockControllerInputProvider.xboxSeriesX()
+        let handled = StubProvider(status: .systemHandled)
+        let composite = CompositeControllerInputProvider(providers: [mock, handled])
+        #expect(composite.homeButtonOverrideStatus == .systemHandled)
+        #expect(composite.openHomeButtonOverrideSettings())
+        #expect(handled.opened)
+    }
+
+    @Test func compositeIgnoresUnknownProviders() {
+        let mock = MockControllerInputProvider.xboxSeriesX()
+        let granted = StubProvider(status: .granted)
+        let composite = CompositeControllerInputProvider(providers: [mock, granted])
+        #expect(composite.homeButtonOverrideStatus == .granted)
+    }
+}
