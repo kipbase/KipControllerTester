@@ -79,6 +79,11 @@ for controller in controllers {
     print("extendedGamepad: \(controller.extendedGamepad.map { String(describing: type(of: $0)) } ?? "nil")")
     if let gamepad = controller.extendedGamepad {
         print("buttonMenu: \(gamepad.buttonMenu != nil) buttonOptions: \(gamepad.buttonOptions != nil) buttonHome: \(gamepad.buttonHome != nil)")
+        // Home 键默认是系统手势（会打开 Games / 游戏叠层），必须声明由 App 接管才会转发按键事件。
+        if let home = controller.physicalInputProfile.buttons[GCInputButtonHome] ?? gamepad.buttonHome {
+            home.preferredSystemGestureState = .disabled
+            print("home.boundToSystemGesture: \(home.isBoundToSystemGesture) preferredSystemGestureState -> \(home.preferredSystemGestureState.rawValue)")
+        }
         if let xbox = gamepad as? GCXboxGamepad {
             print("buttonShare: \(xbox.buttonShare != nil)")
             print("paddles: \(xbox.paddleButton1 != nil) \(xbox.paddleButton2 != nil) \(xbox.paddleButton3 != nil) \(xbox.paddleButton4 != nil)")

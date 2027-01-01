@@ -130,6 +130,7 @@ public final class GameControllerInputProvider: ControllerInputProvider {
     private func attach(_ controller: GCController, id: String) {
         controllers[id] = controller
         controller.handlerQueue = .main
+        Self.claimHomeButton(on: controller)
         let hid = HIDTransportLookup.identity(for: controller)
         let brand = Self.brand(for: controller, hid: hid)
         brands[id] = brand
@@ -195,6 +196,17 @@ public final class GameControllerInputProvider: ControllerInputProvider {
         if let engine = RumbleEngine(controller: controller) {
             rumbleEngines[id] = engine
         }
+    }
+
+    /// Ask macOS to hand the Home button to this app instead of consuming it as a
+    /// system gesture (which opens Games / the Game Overlay). GameController only
+    /// forwards Home presses when the button's system gesture is disabled; without
+    /// this the app is also excluded from "Home Button Overrides" in System Settings.
+    private static func claimHomeButton(on controller: GCController) {
+        let home = controller.physicalInputProfile.buttons[GCInputButtonHome]
+            ?? controller.extendedGamepad?.buttonHome
+        guard let home, home.preferredSystemGestureState != .disabled else { return }
+        home.preferredSystemGestureState = .disabled
     }
 
     private func teardown(_ controller: GCController, id: String) {
