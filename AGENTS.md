@@ -54,6 +54,15 @@ swift scripts/probe-controller.swift   # 连上手柄后打印 vendorName / supp
 - macOS 会把 `buttonShare` 保留为截图/录屏手势；接管时可能需要 `preferredSystemGestureState = .disabled`。
 - 用户目前有 iXSX 手柄（带 Share 键），没有 Xbox Elite 真机；Elite P1–P4 先用 mock/诊断覆盖，待真机验证。
 
+## 待验证问题：第三方 NS 模式手柄的映射与体感（2027-01-01 记录）
+
+- 现象（朋友的魔派赤兔 2 Lite，模式开关拨到 NS 档、蓝牙连 Mac）：Tester 把它显示为 NS Pro（品牌按名字/产品名命中 `.switch`），但按物理 A（右侧）会点亮手柄图下方的 B，X/Y 同样对调；右侧没有体感卡片（`controller.motion == nil`）。
+- 用户自己的正版 Switch Pro 在同一台 Mac 上 ABXY 显示正确，说明 macOS 原生 Switch Pro 驱动（`057E:2009`）是**按物理位置**映射的，现有 `.switch` 逻辑对原生设备没问题；上一轮引用 InputConfig 的“按字母映射”说法对原生 Switch Pro 不成立，以真机实测为准。
+- 当前假设：魔派这类第三方手柄没有走 Apple 原生 Switch Pro 驱动，只被 macOS 当成通用 HID 手柄（名字叫 “Pro Controller”），通用路径按按钮序号/字母映射（物理 A → `buttonA`），而 Tester 的 `.switch` 分支按原生 Switch Pro 的位置假设（`.a` = 下方 = 印字 “B”）去显示，于是 AB/XY 看起来相反；同一条通用路径也不暴露 `GCMotion`。名字是 Switch 的、输入语义是通用/Xbox 式的，但它不是 `GCXboxGamepad`。
+- 待验证：用户还有一颗山寨 NS Pro（名字同样是 “Pro Controller”），回来实测。判断关键看 HID 的 VendorID/ProductID 是否为 `057E:2009`（原生驱动接管则位置映射、不会反；自有 VID/PID 则大概率复现同一问题）。可用 `ioreg -r -c IOHIDDevice -l | grep -E '"Product"|"VendorID"|"ProductID"|"Transport"'` 或 `swift scripts/probe-controller.swift` 辅助确认（探针目前未打印 motion，可补 `controller.motion` / `motion.hasRotationRate`）。
+- 待定修复方向：只有真正走原生 Switch Pro 驱动的设备（`057E:2009`）才按 `.switch` 位置映射处理；名字像 Pro Controller 但走通用路径的按通用手柄映射显示（或对 `.switch` 交换 A/B、X/Y 输入），避免 AB/XY 反；同时评估体感卡片在 `motion == nil` 或 `hasRotationRate == false` 时的提示。
+- 用户确认实测后再动手改代码，本轮只记录、不实现。
+
 ## UI 规范
 
 - 以 `docs/design/ui-mockup-calm.png` 为准：深石墨灰低饱和背景、克制的毛玻璃卡片 + 极细描边、选中态用柔和中性高亮，不要高饱和极光、霓虹外发光、荧光边框或发光手柄主图（用户明确否定过「炫酷过头」）。明亮 / 暗黑模式都要适配。
