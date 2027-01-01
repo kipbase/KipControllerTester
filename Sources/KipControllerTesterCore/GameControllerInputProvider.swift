@@ -16,6 +16,10 @@ public final class GameControllerInputProvider: ControllerInputProvider {
     public var onSnapshot: ((String, ControllerSnapshot) -> Void)?
 
     private var controllers: [String: GCController] = [:]
+    private var brands: [String: ControllerBrand] = [:]
+    private var motionLive: [String: Bool] = [:]
+    private var motionFirstRotation: [String: SIMD3<Double>] = [:]
+    private let switchProMotion = SwitchProHIDMotionSource()
     private var rumbleEngines: [String: RumbleEngine] = [:]
     private var originalLightColors: [String: GCColor] = [:]
     private var extraButtonInputs: [String: [(id: String, input: GCControllerButtonInput)]] = [:]
@@ -45,6 +49,10 @@ public final class GameControllerInputProvider: ControllerInputProvider {
         }
 
         syncControllers()
+        switchProMotion.onSample = { [weak self] sample in
+            self?.handleHIDMotionSample(sample)
+        }
+        switchProMotion.start()
         GCController.startWirelessControllerDiscovery {}
     }
 
@@ -63,6 +71,10 @@ public final class GameControllerInputProvider: ControllerInputProvider {
             teardown(controller, id: id)
         }
         controllers.removeAll()
+        brands.removeAll()
+        motionLive.removeAll()
+        motionFirstRotation.removeAll()
+        switchProMotion.stop()
 
         if !devices.isEmpty {
             devices = []
@@ -120,6 +132,9 @@ public final class GameControllerInputProvider: ControllerInputProvider {
         controller.handlerQueue = .main
         let hid = HIDTransportLookup.identity(for: controller)
         let brand = Self.brand(for: controller, hid: hid)
+        brands[id] = brand
+        motionLive[id] = false
+        motionFirstRotation[id] = nil
         let includesElitePaddles: Bool
         if let gamepad = controller.extendedGamepad {
             let model = Self.model(for: controller, brand: brand, hid: hid)
@@ -142,7 +157,8 @@ public final class GameControllerInputProvider: ControllerInputProvider {
                     brand: brand,
                     timestamp: CACurrentMediaTime(),
                     extraButtonInputs: self.extraButtonInputs[id] ?? [],
-                    includeXboxPaddles: includesElitePaddles
+                    includeXboxPaddles: includesElitePaddles,
+                    motionOverride: self.resolvedMotionOverride(for: id)
                 )
                 self.onSnapshot?(id, snapshot)
             }
@@ -154,17 +170,19 @@ public final class GameControllerInputProvider: ControllerInputProvider {
             if motion.sensorsRequireManualActivation {
                 motion.sensorsActive = true
             }
-            motion.valueChangedHandler = { [weak self, weak controller] _ in
+            motion.valueChangedHandler = { [weak self, weak controller] currentMotion in
                 guard let controller else { return }
                 MainActor.assumeIsolated {
                     guard let self, let gamepad = controller.extendedGamepad else { return }
+                    self.recordMotionLiveness(id: id, motion: currentMotion)
                     let snapshot = Self.snapshot(
                         from: gamepad,
                         controller: controller,
                         brand: brand,
                         timestamp: CACurrentMediaTime(),
                         extraButtonInputs: self.extraButtonInputs[id] ?? [],
-                        includeXboxPaddles: includesElitePaddles
+                        includeXboxPaddles: includesElitePaddles,
+                        motionOverride: self.resolvedMotionOverride(for: id)
                     )
                     self.onSnapshot?(id, snapshot)
                 }
@@ -181,6 +199,9 @@ public final class GameControllerInputProvider: ControllerInputProvider {
 
     private func teardown(_ controller: GCController, id: String) {
         extraButtonInputs[id] = nil
+        brands[id] = nil
+        motionLive[id] = nil
+        motionFirstRotation[id] = nil
         controller.extendedGamepad?.valueChangedHandler = nil
         if let motion = controller.motion {
             motion.valueChangedHandler = nil
@@ -590,7 +611,8 @@ public final class GameControllerInputProvider: ControllerInputProvider {
         brand: ControllerBrand = .generic,
         timestamp: TimeInterval,
         extraButtonInputs: [(id: String, input: GCControllerButtonInput)] = [],
-        includeXboxPaddles: Bool = false
+        includeXboxPaddles: Bool = false,
+        motionOverride: (gyro: SIMD3<Float>, accel: SIMD3<Float>)? = nil
     ) -> ControllerSnapshot {
         var buttons: Set<ControllerButton> = []
 
@@ -663,7 +685,10 @@ public final class GameControllerInputProvider: ControllerInputProvider {
         // Motion: gyro rotation rate (rad/s) and accelerometer (G).
         var gyro = SIMD3<Float>.zero
         var accel = SIMD3<Float>.zero
-        if let motion = controller.motion {
+        if let motionOverride {
+            gyro = motionOverride.gyro
+            accel = motionOverride.accel
+        } else if let motion = controller.motion {
             let rate = motion.rotationRate
             gyro = SIMD3(Float(rate.x), Float(rate.y), Float(rate.z))
             let acceleration = motion.acceleration
@@ -683,6 +708,58 @@ public final class GameControllerInputProvider: ControllerInputProvider {
             accel: accel,
             extraButtons: extraPressed
         )
+    }
+
+    // MARK: - Motion fallback
+
+    /// GameController's `GCMotion` can report the capability while delivering all zeroes
+    /// (notably third-party Switch Pro controllers on macOS). Treat it as live only after a
+    /// rotation-rate component actually changes from the first frame; once live, keep using it.
+    private func recordMotionLiveness(id: String, motion: GCMotion) {
+        if motionLive[id] == true { return }
+        let rate = motion.rotationRate
+        let current = SIMD3<Double>(rate.x, rate.y, rate.z)
+        guard current.x.isFinite, current.y.isFinite, current.z.isFinite else { return }
+        if let first = motionFirstRotation[id] {
+            if current != first { motionLive[id] = true }
+        } else {
+            motionFirstRotation[id] = current
+        }
+    }
+
+    /// Returns passive HID motion when GameController's motion is not live and a unique
+    /// Switch Pro HID device can be paired with this controller.
+    private func resolvedMotionOverride(for id: String) -> (gyro: SIMD3<Float>, accel: SIMD3<Float>)? {
+        guard motionLive[id] != true else { return nil }
+        guard let sample = pairedHIDMotionSample(for: id) else { return nil }
+        return (sample.gyro, sample.accel)
+    }
+
+    private func pairedHIDMotionSample(for id: String) -> SwitchProHIDMotionSource.Sample? {
+        let switchIDs = brands.filter { $0.value == .switch }.map(\.key)
+        guard switchIDs.count == 1, switchIDs.first == id else { return nil }
+        guard switchProMotion.activeDeviceCount() == 1 else { return nil }
+        return switchProMotion.freshSample()
+    }
+
+    private func handleHIDMotionSample(_ sample: SwitchProHIDMotionSource.Sample) {
+        let switchIDs = brands.filter { $0.value == .switch }.map(\.key)
+        guard switchIDs.count == 1, let id = switchIDs.first,
+              motionLive[id] != true,
+              let controller = controllers[id],
+              let gamepad = controller.extendedGamepad,
+              switchProMotion.activeDeviceCount() == 1
+        else { return }
+        let snapshot = Self.snapshot(
+            from: gamepad,
+            controller: controller,
+            brand: .switch,
+            timestamp: sample.timestamp,
+            extraButtonInputs: extraButtonInputs[id] ?? [],
+            includeXboxPaddles: false,
+            motionOverride: (sample.gyro, sample.accel)
+        )
+        onSnapshot?(id, snapshot)
     }
 }
 
