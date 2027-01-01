@@ -65,6 +65,7 @@ swift scripts/probe-controller.swift   # 连上手柄后打印 vendorName / supp
   - `IOHIDManager` 以非独占、仅匹配 `057E:2009` 的方式监听 `0x30` 报告（≥49 字节），匹配回调中跳过 `GCSyntheticDevice` 合成设备（与 nxnative 一致），自行解码最后一帧 IMU（3 帧 × 6 个 little-endian int16，accel `1/4096 G`、gyro `0.070 deg/s/count`，换算到 Switch 坐标系）；全 0 块丢弃，重复计数器跳过；样本 300ms 过期，设备在线窗口 1s。
   - 仅当「恰好 1 个 `.switch` 控制器 + 恰好 1 个在线 HID 设备」时配对（不猜多设备）；`GCMotion` 未 live 且有新鲜 HID 样本时覆盖 snapshot 的 gyro/accel，HID 样本回调会主动触发一次 snapshot 更新。
   - 单测：`Tests/KipControllerTesterCoreTests/SwitchProMotionTests.swift`（解码、全 0 丢弃、错误报告 ID/短报告）。
+  - 2027-01-01 实机验证：临时强制只走 HID `0x30`（忽略 GCMotion）时，用户手里的正版（057E:2009）与山寨（057E:2006）NS Pro 均能读出 `0x30` 数据，确认被动 HID 旁听链路可用；调试开关已回退，正式逻辑仍为 GC 优先、HID 仅 057E:2009 回退。
 - 注意：KipDeck 嵌入 Tester 走 `ControllerHubInputProvider`（`GamepadButton` → `ControllerButton` 1:1 映射），目前没有对 `.switch` 做 A/B、X/Y 交换；若内嵌窗口也测 Switch 手柄可能同样对调。
 
 ## UI 规范
