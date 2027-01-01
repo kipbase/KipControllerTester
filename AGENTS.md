@@ -56,12 +56,13 @@ swift scripts/probe-controller.swift   # 连上手柄后打印 vendorName / supp
 
 ## 待验证问题：第三方 NS 模式手柄的映射与体感（2027-01-01 记录）
 
-- 现象（朋友的魔派赤兔 2 Lite，模式开关拨到 NS 档、蓝牙连 Mac）：Tester 把它显示为 NS Pro（品牌按名字/产品名命中 `.switch`），但按物理 A（右侧）会点亮手柄图下方的 B，X/Y 同样对调；右侧没有体感卡片（`controller.motion == nil`）。
-- 用户自己的正版 Switch Pro 在同一台 Mac 上 ABXY 显示正确，说明 macOS 原生 Switch Pro 驱动（`057E:2009`）是**按物理位置**映射的，现有 `.switch` 逻辑对原生设备没问题；上一轮引用 InputConfig 的“按字母映射”说法对原生 Switch Pro 不成立，以真机实测为准。
-- 当前假设：魔派这类第三方手柄没有走 Apple 原生 Switch Pro 驱动，只被 macOS 当成通用 HID 手柄（名字叫 “Pro Controller”），通用路径按按钮序号/字母映射（物理 A → `buttonA`），而 Tester 的 `.switch` 分支按原生 Switch Pro 的位置假设（`.a` = 下方 = 印字 “B”）去显示，于是 AB/XY 看起来相反；同一条通用路径也不暴露 `GCMotion`。名字是 Switch 的、输入语义是通用/Xbox 式的，但它不是 `GCXboxGamepad`。
-- 待验证：用户还有一颗山寨 NS Pro（名字同样是 “Pro Controller”），回来实测。判断关键看 HID 的 VendorID/ProductID 是否为 `057E:2009`（原生驱动接管则位置映射、不会反；自有 VID/PID 则大概率复现同一问题）。可用 `ioreg -r -c IOHIDDevice -l | grep -E '"Product"|"VendorID"|"ProductID"|"Transport"'` 或 `swift scripts/probe-controller.swift` 辅助确认（探针目前未打印 motion，可补 `controller.motion` / `motion.hasRotationRate`）。
-- 待定修复方向：只有真正走原生 Switch Pro 驱动的设备（`057E:2009`）才按 `.switch` 位置映射处理；名字像 Pro Controller 但走通用路径的按通用手柄映射显示（或对 `.switch` 交换 A/B、X/Y 输入），避免 AB/XY 反；同时评估体感卡片在 `motion == nil` 或 `hasRotationRate == false` 时的提示。
-- 用户确认实测后再动手改代码，本轮只记录、不实现。
+- 现象 1（朋友的魔派赤兔 2 Lite，模式开关 NS 档、蓝牙连 Mac）：Tester 把它显示为 NS Pro，但按物理 A（右侧）会点亮手柄图下方的 B，X/Y 同样对调；陀螺仪测不出来。
+- 现象 2（用户的山寨 NS Pro，名字同样是 “Pro Controller”）：Tester 里 XYAB 同样相反，但陀螺仪正常（GameController 给出了可用的 motion 数据）。
+- 用户的（正版）Switch Pro 在同一台 Mac 上 ABXY 显示正确——原生设备与现有 `.switch` 位置假设一致（待用探针确认两者 VID/PID 与按物理 A 时触发的 GC 按钮）。
+- 第三方手柄陀螺仪机制（据 nxnative 文档，seedds/nxnative）：macOS GameController 对 Switch Pro 兼容手柄（`057E:2009`，如 8BitDo、GameSir Nova、Xtreme XTRE041）会出现 “advertises motion but sends zeroes”——`GCMotion` 暴露但加速度/旋转速率全 0，而底层 HID `0x30` 报告里其实有真实 IMU；nxnative 用 `IOHIDManager` 非独占监听 `057E:2009` 的 `0x30` 报告自己解码来绕过（也有克隆手柄在 GameController 下摇杆恒 0 的记录）。nxnative 打包的 Switch 移植游戏里陀螺仪能用，就是走了这条自己读 HID 的路。
+- 结论：ABXY 反不是单个手柄故障，而是第三方 NS 模式手柄的共性问题（Tester 按物理位置显示，而这些手柄在 macOS 下按印字/字母顺序映射）；陀螺仪测不测得到则取决于该设备是否提供可用的非零 `GCMotion`（魔派属全 0 一类，需自读 HID `0x30`；山寨那颗给了正常数据，所以能显示）。
+- 下一步：给 `scripts/probe-controller.swift` 增加 HID VID/PID、`productCategory`、`controller.motion` / `motion.hasRotationRate`、按物理 A 时触发的 GC 按钮打印，分别用正版 Switch Pro、山寨 NS Pro、魔派各跑一遍，再定 Tester 修复方案（第三方 NS 模式的按键映射处理；魔派体感若要测需评估直接读 HID `0x30`）。
+- 用户确认后再改产品代码。
 
 ## UI 规范
 
