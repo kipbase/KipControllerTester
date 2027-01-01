@@ -688,7 +688,7 @@ public final class GameControllerInputProvider: ControllerInputProvider {
         if let motionOverride {
             gyro = motionOverride.gyro
             accel = motionOverride.accel
-        } else if let motion = controller.motion {
+        } else if !forceHIDMotionForTesting, let motion = controller.motion {
             let rate = motion.rotationRate
             gyro = SIMD3(Float(rate.x), Float(rate.y), Float(rate.z))
             let acceleration = motion.acceleration
@@ -727,10 +727,14 @@ public final class GameControllerInputProvider: ControllerInputProvider {
         }
     }
 
+    // TEMP DEBUG (0x30 verification): ignore GCMotion and force the passive HID 0x30 data.
+    // Restore to `motionLive[id] != true` + GCMotion usage after verifying the link.
+    private static let forceHIDMotionForTesting = true
+
     /// Returns passive HID motion when GameController's motion is not live and a unique
     /// Switch Pro HID device can be paired with this controller.
     private func resolvedMotionOverride(for id: String) -> (gyro: SIMD3<Float>, accel: SIMD3<Float>)? {
-        guard motionLive[id] != true else { return nil }
+        guard Self.forceHIDMotionForTesting || motionLive[id] != true else { return nil }
         guard let sample = pairedHIDMotionSample(for: id) else { return nil }
         return (sample.gyro, sample.accel)
     }
@@ -745,7 +749,7 @@ public final class GameControllerInputProvider: ControllerInputProvider {
     private func handleHIDMotionSample(_ sample: SwitchProHIDMotionSource.Sample) {
         let switchIDs = brands.filter { $0.value == .switch }.map(\.key)
         guard switchIDs.count == 1, let id = switchIDs.first,
-              motionLive[id] != true,
+              Self.forceHIDMotionForTesting || motionLive[id] != true,
               let controller = controllers[id],
               let gamepad = controller.extendedGamepad,
               switchProMotion.activeDeviceCount() == 1
