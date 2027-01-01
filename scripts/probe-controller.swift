@@ -9,6 +9,7 @@ import IOKit
 
 let monitorSeconds = CommandLine.arguments.dropFirst().first.flatMap(Double.init) ?? 15.0
 
+GCController.shouldMonitorBackgroundEvents = true
 GCController.startWirelessControllerDiscovery {}
 RunLoop.main.run(until: Date().addingTimeInterval(2.0))
 
