@@ -5,6 +5,17 @@ All notable changes to KipControllerTester are documented in this file.
 This project follows [Semantic Versioning](https://semver.org/) and the format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.1.3] - 2027-01-01
+
+### Added
+
+- Home button (Xbox / PS / Home) support: the tester claims the button from macOS system gestures so presses light up the Home card instead of opening Games or the Game Overlay.
+- Home Button Overrides guidance: when macOS still reserves the Home button, the test panel shows a short card explaining how to add KipControllerTester under System Settings → Game Controllers → Home Button Overrides, with a button that opens that settings page directly (macOS 27+).
+
+### Changed
+
+- `scripts/probe-controller.swift` now claims the Home button and prints its system gesture state so probing matches the app.
+
 ## [0.1.2] - 2027-01-01
 
 ### Added

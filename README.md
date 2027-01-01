@@ -26,6 +26,9 @@ Besides the standalone app, it ships as a reusable Swift Package (`KipController
   five selectable highlight colors. On Switch Pro controllers, face buttons follow their printed
   letters. Xbox Elite Series 1 / 2 controllers use dedicated artwork with calibrated LB / RB
   contours and the four P1–P4 paddles displayed beside the controller.
+- **Home button**: Xbox / PS / Home presses reach the tester instead of macOS system gestures.
+  When macOS still reserves the Home button, the test panel shows a short guide with a button
+  that opens System Settings → Game Controllers → "Home Button Overrides" (macOS 27+).
 - **Sticks**: raw left / right stick positions (-1.00 to +1.00) and press state.
 - **Triggers**: analog travel for Xbox LT / RT and PlayStation L2 / R2, digital ZL / ZR for
   Switch, and DualSense adaptive-trigger resistance effects on L2 / R2.
