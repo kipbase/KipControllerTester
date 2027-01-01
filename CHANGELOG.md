@@ -5,6 +5,18 @@ All notable changes to KipControllerTester are documented in this file.
 This project follows [Semantic Versioning](https://semver.org/) and the format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.1.2] - 2027-01-01
+
+### Added
+
+- Passive HID `0x30` motion fallback for Switch Pro controllers (`057E:2009`): when GameController's `GCMotion` never produces live rotation-rate data (seen on some third-party NS-mode controllers), KipControllerTester listens non-exclusively to the HID input reports the system driver already receives and decodes their gyroscope / accelerometer samples. It sends no commands to the controller.
+- Motion source selection: GameController motion stays preferred once its rotation rate proves live; HID samples are used only as a fallback when exactly one Switch Pro controller and one non-synthetic HID device are present.
+
+### Fixed
+
+- Switch Pro Controller face buttons now follow their printed labels; A/B and X/Y were swapped because macOS maps them by legend rather than physical position.
+- `scripts/probe-controller.swift` now monitors background controller events so Bluetooth controllers are listed reliably.
+
 ## [0.1.1] - 2026-12-31
 
 ### Added

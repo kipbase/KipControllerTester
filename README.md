@@ -23,8 +23,9 @@ Besides the standalone app, it ships as a reusable Swift Package (`KipController
   artwork, connection transport, and battery level; shows a clear empty state when none are
   connected.
 - **Button test**: controller artwork with live pressed-state highlights for every button, with
-  five selectable highlight colors. Xbox Elite Series 1 / 2 controllers use dedicated artwork
-  with calibrated LB / RB contours and the four P1–P4 paddles displayed beside the controller.
+  five selectable highlight colors. On Switch Pro controllers, face buttons follow their printed
+  letters. Xbox Elite Series 1 / 2 controllers use dedicated artwork with calibrated LB / RB
+  contours and the four P1–P4 paddles displayed beside the controller.
 - **Sticks**: raw left / right stick positions (-1.00 to +1.00) and press state.
 - **Triggers**: analog travel for Xbox LT / RT and PlayStation L2 / R2, digital ZL / ZR for
   Switch, and DualSense adaptive-trigger resistance effects on L2 / R2.
@@ -35,8 +36,12 @@ Besides the standalone app, it ships as a reusable Swift Package (`KipController
   the dedicated Elite artwork instead of this card.
 - **Rumble test**: triggers only the haptic localities the controller actually reports (whole
   controller, left / right handle, left / right trigger).
-- **PlayStation extras**: DualSense touchpad, motion sensors (gyroscope and accelerometer), and
-  lightbar color.
+- **Motion**: gyroscope and accelerometer for DualSense and Switch Pro controllers. When a
+  Switch Pro controller's GameController motion stays at zero (seen on some third-party NS-mode
+  controllers), KipControllerTester passively listens to the HID `0x30` input reports the system
+  driver already receives and decodes their IMU samples as a fallback; it is read-only and sends
+  nothing to the controller.
+- **PlayStation extras**: DualSense touchpad and lightbar color.
 - **Diagnostics**: polling rate, pressed-button count, and battery level in the bottom status
   bar.
 - **Interface**: restrained Liquid Glass design with light / dark / system appearance and
