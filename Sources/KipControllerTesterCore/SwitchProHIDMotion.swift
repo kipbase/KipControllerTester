@@ -91,13 +91,10 @@ final class SwitchProHIDMotionSource {
 
         let manager = IOHIDManagerCreate(kCFAllocatorDefault, IOOptionBits(kIOHIDOptionsTypeNone))
         // Matches nxnative's table: Switch Pro Controller is vendor 0x057E, product 0x2009 only.
-        // TEMP DEBUG: 0x2006 included so the clone NS Pro can also be used to verify 0x30.
-        let match: [[String: Any]] = [0x2009, 0x2006].map { productID in
-            [
-                kIOHIDVendorIDKey as String: 0x057E,
-                kIOHIDProductIDKey as String: productID,
-            ]
-        }
+        let match: [[String: Any]] = [[
+            kIOHIDVendorIDKey as String: 0x057E,
+            kIOHIDProductIDKey as String: 0x2009,
+        ]]
         IOHIDManagerSetDeviceMatchingMultiple(manager, match as CFArray)
         let context = Unmanaged.passUnretained(self).toOpaque()
         IOHIDManagerRegisterDeviceMatchingCallback(manager, switchProDeviceMatched, context)
